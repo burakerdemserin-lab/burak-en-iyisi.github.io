@@ -1,2 +1,142 @@
-<h1>Turkish AI Name by Burak</h1>
-<p>Yapay zeka sitemiz kuruluyor!</p>
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turkish AI Name by Burak</title>
+<style>
+body {
+  background: #101827;
+  color: white;
+  font-family: Arial, sans-serif;
+  margin: 0;
+}
+header {
+  background: #192638;
+  padding: 22px;
+  text-align: center;
+}
+main {
+  max-width: 800px;
+  margin: 30px auto;
+  padding: 15px;
+}
+select, textarea, button {
+  padding: 12px;
+  border-radius: 8px;
+  margin: 8px 0;
+}
+select, textarea {
+  background: #243449;
+  color: white;
+  border: 1px solid #52657d;
+}
+textarea {
+  width: 95%;
+  height: 100px;
+}
+button {
+  background: #38bdf8;
+  border: none;
+  cursor: pointer;
+}
+#chat {
+  background: #192638;
+  padding: 20px;
+  border-radius: 12px;
+  min-height: 150px;
+  white-space: pre-wrap;
+}
+</style>
+</head>
+<body>
+
+<header>
+<h1>🇹🇷 Turkish AI Name by Burak</h1>
+<p>Senin bağımsız yapay zekân</p>
+</header>
+
+<main>
+<h3>🧠 Model seç</h3>
+
+<select id="model">
+<option value="Qwen3-0.6B-q4f16_1-MLC">⚡ Hızlı</option>
+<option value="Qwen3-1.7B-q4f16_1-MLC">🧠 Dengeli</option>
+<option value="Qwen3-4B-q4f16_1-MLC">💻 Kodlama</option>
+<option value="Qwen3-8B-q4f16_1-MLC">👑 Güçlü</option>
+</select>
+
+<p id="status">Model henüz yüklenmedi.</p>
+<button id="load">Seçilen modeli yükle</button>
+
+<h3>💬 Sohbet</h3>
+<div id="chat">Merhaba Burak! 👋</div>
+
+<textarea id="question"
+placeholder="Bana istediğini yaz..."></textarea>
+
+<button id="send">Gönder 🚀</button>
+</main>
+
+<script type="module">
+import * as webllm from
+"https://esm.run/@mlc-ai/web-llm";
+
+let engine = null;
+
+const status = document.getElementById("status");
+const chat = document.getElementById("chat");
+
+document.getElementById("load").onclick = async () => {
+  try {
+    status.textContent = "Model yükleniyor...";
+    const model = document.getElementById("model").value;
+
+    engine = await webllm.CreateMLCEngine(model, {
+      initProgressCallback: p => {
+        status.textContent = p.text;
+      }
+    });
+
+    status.textContent = "✅ Model hazır!";
+  } catch (error) {
+    status.textContent = "Hata: " + error.message;
+  }
+};
+
+document.getElementById("send").onclick = async () => {
+  const question =
+    document.getElementById("question").value.trim();
+
+  if (!question) return;
+
+  if (!engine) {
+    chat.textContent = "Önce modeli yüklemelisin.";
+    return;
+  }
+
+  chat.textContent = "🧠 Düşünüyorum...";
+
+  try {
+    const result = await engine.chat.completions.create({
+      messages: [
+        {
+          role: "system",
+          content: "Türkçe konuş. Yazım hatalarını anlamaya çalış. Yardımcı, doğru ve dürüst ol."
+        },
+        {
+          role: "user",
+          content: question
+        }
+      ]
+    });
+
+    chat.textContent = result.choices[0].message.content;
+  } catch (error) {
+    chat.textContent = "Hata: " + error.message;
+  }
+};
+</script>
+
+</body>
+</html>
