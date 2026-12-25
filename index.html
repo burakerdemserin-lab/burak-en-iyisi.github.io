@@ -137,6 +137,251 @@ document.getElementById("send").onclick = async () => {
   }
 };
 </script>
+<section id="burak-video-studio" style="
+  max-width:900px;
+  margin:30px auto;
+  padding:25px;
+  background:white;
+  color:#171717;
+  border:1px solid #ddd;
+  border-radius:16px;
+  font-family:Arial,sans-serif;
+">
 
+  <h2>🇹🇷 Turkish AI Video Stüdyosu</h2>
+
+  <p>
+    Animasyon, kısa film ve uzun film projelerini
+    buradan planlayabilirsin.
+  </p>
+
+  <label for="filmType">🎬 Video türü</label>
+  <br><br>
+
+  <select id="filmType" style="padding:12px">
+    <option value="Animasyon">🎨 Animasyon</option>
+    <option value="Kısa film">🎞️ Kısa film</option>
+    <option value="Uzun film">🎥 Uzun film</option>
+  </select>
+
+  <h3>✍️ Film fikrin</h3>
+
+  <textarea id="filmPrompt"
+    placeholder="Örneğin: Uzayda geçen 3D animasyon..."
+    style="
+      width:100%;
+      min-height:120px;
+      padding:12px;
+      box-sizing:border-box;
+      background:white;
+      color:black;
+    "
+  ></textarea>
+
+  <br><br>
+
+  <button type="button" id="filmPlanButton"
+    style="padding:12px;background:#111;color:white">
+    🎬 Sahne planı oluştur
+  </button>
+
+  <h3>📋 Sahne planı</h3>
+
+  <pre id="filmResult" style="
+    white-space:pre-wrap;
+    background:#f3f4f6;
+    color:#171717;
+    padding:15px;
+    border-radius:10px;
+  "></pre>
+
+  <h3>🎥 Üretilmiş videoyu aç</h3>
+
+  <input type="file"
+    id="videoFile"
+    accept="video/*">
+
+  <br><br>
+
+  <video id="videoPreview"
+    controls
+    style="width:100%;max-height:450px">
+  </video>
+
+  <p style="font-size:13px;color:#555">
+    🔒 Video üretimi yalnızca yerel ComfyUI
+    bağlantısı kurulduktan sonra etkinleşecektir.
+    Bu sayfa bilgisayarının GPU'suna otomatik
+    görev göndermez.
+  </p>
+
+</section>
+
+<script>
+(() => {
+  const button = document.getElementById("filmPlanButton");
+  const result = document.getElementById("filmResult");
+  const input = document.getElementById("videoFile");
+  const preview = document.getElementById("videoPreview");
+
+  let videoURL = null;
+
+  button.addEventListener("click", () => {
+    const type = document.getElementById("filmType").value;
+    const prompt = document.getElementById("filmPrompt").value.trim();
+
+    if (!prompt) {
+      result.textContent = "Önce film fikrini yaz.";
+      return;
+    }
+
+    result.textContent =
+      "Proje: " + type + "\n\n" +
+      "Hikâye: " + prompt + "\n\n" +
+      "1. Sahne: Hikâyenin başlangıcı\n" +
+      "2. Sahne: Karakterlerin ve ortamın tanıtılması\n" +
+      "3. Sahne: Ana olayın gelişmesi\n" +
+      "4. Sahne: Çatışma veya önemli değişim\n" +
+      "5. Sahne: Final\n\n" +
+      "Not: Bu bir başlangıç şablonudur. " +
+      "Henüz AI tarafından üretilmiş senaryo değildir.";
+  });
+
+  input.addEventListener("change", () => {
+    if (videoURL) URL.revokeObjectURL(videoURL);
+
+    const file = input.files[0];
+    if (!file) return;
+
+    videoURL = URL.createObjectURL(file);
+    preview.src = videoURL;
+  });
+})();
+</script>
 </body>
+  <section id="burak-control" style="
+max-width:900px;
+margin:30px auto;
+padding:24px;
+background:#fff;
+color:#111;
+border:1px solid #ddd;
+border-radius:16px;
+font-family:Arial,sans-serif">
+
+<h2>🇹🇷 Turkish AI Kontrol Merkezi</h2>
+
+<h3>🎬 Video üretim projesi</h3>
+
+<label for="burakVideoType">Video türü</label>
+
+<select id="burakVideoType">
+  <option>Animasyon</option>
+  <option>Kısa film</option>
+  <option>Uzun film</option>
+</select>
+
+<p>
+<textarea id="burakVideoPrompt"
+placeholder="Oluşturmak istediğin videoyu anlat..."
+style="width:100%;height:110px;box-sizing:border-box">
+</textarea>
+</p>
+
+<button type="button" id="burakCreateProject">
+Video projesini kaydet
+</button>
+
+<h3>🧬 Gelişim merkezi</h3>
+
+<p>
+Turkish AI yeni özellikleri önce test ortamında
+deneyecek şekilde geliştirilecek.
+</p>
+
+<button type="button" id="burakSaveIdea">
+Geliştirme önerisi oluştur
+</button>
+
+<h3>📊 Durum</h3>
+
+<pre id="burakStatus"
+style="white-space:pre-wrap"></pre>
+
+</section>
+
+<script>
+(() => {
+  const status = document.getElementById("burakStatus");
+
+  document.getElementById("burakCreateProject")
+    .addEventListener("click", () => {
+
+      const prompt = document
+        .getElementById("burakVideoPrompt")
+        .value.trim();
+
+      const type = document
+        .getElementById("burakVideoType")
+        .value;
+
+      if (!prompt) {
+        status.textContent = "Önce video açıklaması yaz.";
+        return;
+      }
+
+      const project = {
+        id: crypto.randomUUID(),
+        type,
+        prompt,
+        status: "Onay bekliyor",
+        createdAt: new Date().toISOString()
+      };
+
+      const projects = JSON.parse(
+        localStorage.getItem("burakVideoProjects") || "[]"
+      );
+
+      projects.push(project);
+
+      localStorage.setItem(
+        "burakVideoProjects",
+        JSON.stringify(projects)
+      );
+
+      status.textContent =
+        "✅ Video projesi kaydedildi.\n" +
+        "Tür: " + type + "\n" +
+        "Durum: Onay bekliyor.\n\n" +
+        "Gerçek üretim için güvenli yerel motor " +
+        "bağlantısı henüz kurulmadı.";
+    });
+
+  document.getElementById("burakSaveIdea")
+    .addEventListener("click", () => {
+
+      const idea = {
+        id: crypto.randomUUID(),
+        title: "Video motoru ve kalite testlerini geliştir",
+        status: "İnceleme bekliyor",
+        createdAt: new Date().toISOString()
+      };
+
+      const ideas = JSON.parse(
+        localStorage.getItem("burakEvolutionIdeas") || "[]"
+      );
+
+      ideas.push(idea);
+
+      localStorage.setItem(
+        "burakEvolutionIdeas",
+        JSON.stringify(ideas)
+      );
+
+      status.textContent =
+        "✅ Geliştirme önerisi kaydedildi.\n" +
+        "Henüz kod değiştirilmedi veya yayımlanmadı.";
+    });
+})();
+</script>
 </html>
