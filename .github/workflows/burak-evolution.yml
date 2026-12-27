@@ -1,1 +1,81 @@
+name: Burak AI Otomatik Gelisim
 
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: burak-ai-evolution
+  cancel-in-progress: false
+
+jobs:
+  evolution:
+    name: Kod Kontrol ve Gelistirme
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 10
+
+    steps:
+      - name: Kodu indir
+        uses: actions/checkout@v4
+
+      - name: Python kur
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Gelisim motorunu calistir
+        run: |
+          python burak_evolution.py
+
+      - name: Degisiklikleri kontrol et
+        id: changes
+        run: |
+          if git diff --quiet -- index.html; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Gelistirme dalini hazirla
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          git config user.name "Burak AI Bot"
+          git config user.email "burak-ai-bot@users.noreply.github.com"
+
+          git checkout -B bot/quality-improvements
+
+          git add index.html
+          git commit -m "Burak AI otomatik kalite iyilestirmesi"
+
+          git push --force-with-lease origin bot/quality-improvements
+
+      - name: Degisiklik icin Pull Request ac
+        if: steps.changes.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          EXISTING=$(gh pr list \
+            --head bot/quality-improvements \
+            --base "${{ github.event.repository.default_branch }}" \
+            --state open \
+            --json number \
+            --jq 'length')
+
+          if [ "$EXISTING" = "0" ]; then
+            gh pr create \
+              --base "${{ github.event.repository.default_branch }}" \
+              --head bot/quality-improvements \
+              --title "Burak AI: Otomatik kalite iyilestirmesi" \
+              --body "Otomatik kalite kontrolu eksik HTML ve SEO ayarlarini duzeltti. Canli siteye uygulanmadan once degisiklikleri inceleyin."
+          fi
+
+      - name: Sonucu goster
+        run: |
+          echo "Burak AI kalite kontrolu tamamlandi."
