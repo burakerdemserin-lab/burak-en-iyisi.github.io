@@ -1,228 +1,1089 @@
-========== index.html ==========
-<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Turkish AI Name by Burak | Türkçe Yapay Zekâ</title><meta name="description" content="Turkish AI Name by Burak: Türkçe sohbet, kod üretimi, grafik çizimi ve yerel yapay zekâ."><meta name="robots" content="index,follow"><link rel="canonical" href="https://burakerdemserin-lab.github.io/burak-en-iyisi.github.io/"><style>*{box-sizing:border-box}body{margin:0;background:#faf7f0;color:#242424;font:16px system-ui}header{padding:16px 22px;border-bottom:1px solid #e9e1d6;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}main{max-width:880px;margin:auto;padding:16px}h1{font-size:20px;margin:0}.hero{text-align:center;padding:48px 8px}.hero b{font-size:64px}.hero h2{font-size:29px}.card{background:#fffdf9;border:1px solid #e9e2d7;border-radius:17px;padding:15px;margin:12px 0}button,select,textarea{font:inherit;border-radius:10px;padding:10px;border:1px solid #d7cec1}button{background:#282828;color:white;cursor:pointer}button.secondary{background:#f4eee5;color:#252525}button:disabled{opacity:.5}textarea{width:100%;height:96px;resize:vertical;background:white;color:#222}#chat{min-height:240px;max-height:65vh;overflow:auto}.bubble{padding:14px;border-radius:14px;background:#f3efe9;white-space:pre-wrap;margin:10px 0;overflow-wrap:anywhere}.user{background:#e7f1ff}.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}small,#status{color:#625d55}pre{white-space:pre-wrap;overflow-wrap:anywhere}canvas{width:100%;max-width:650px;border:1px solid #ddd;border-radius:8px}a{color:#174b93}button:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #2563eb}</style></head><body><header><h1>🇹🇷 Turkish AI Name by Burak</h1><div class="row"><label for="model">Model:</label><select id="model"><option value="Qwen3-0.6B-q4f16_1-MLC">Hızlı · 0.6B</option><option value="Qwen3-1.7B-q4f16_1-MLC">Dengeli · 1.7B</option><option value="Qwen3-4B-q4f16_1-MLC">Güçlü · 4B</option><option value="Qwen3-8B-q4f16_1-MLC">Çok güçlü · 8B</option></select><button id="load">Modeli yükle</button><button id="new" class="secondary">Yeni sohbet</button></div></header><main><div id="hero" class="hero"><b>🇹🇷</b><h2>Merhaba Burak!</h2><p>Bugün ne yapmak istersin? Kod, açıklama, grafik veya yaratıcı fikir iste.</p></div><section id="chat" aria-live="polite"></section><section class="card"><label for="prompt">Mesajın</label><textarea id="prompt" placeholder="Örn: Bana çalışan bir HTML oyun yaz ve nasıl açacağımı anlat. / 1,2,3,4 verilerinin grafiğini çiz."></textarea><div class="row"><button id="send">Gönder ↗</button><button id="stop" class="secondary" disabled>Durdur</button><small id="status" role="status">Önce modeli yükle. Hızlı model daha az bellek ister.</small></div></section><section class="card"><strong>🎨 Görsel ve 🎬 Video</strong><p><small>Yerel başlatıcıyla açıldığında ComfyUI API iş akışı üzerinden gerçek üretim yapılır. Herkese açık sitede GPU bağlantısı kapalıdır.</small></p><div class="row"><button id="image" class="secondary">Görsel üret</button><button id="video" class="secondary">Video üret</button></div><p id="mediaStatus"></p><div id="mediaResult"></div></section><section class="card"><strong>📦 Kod çıktısı</strong><p><small>AI kod yazdığında yanıtı indir. Gerçek internet bağlantısı ancak proje yayımlanırsa verilebilir.</small></p><div class="row"><button id="download" class="secondary">Son yanıtı indir</button><button id="how" class="secondary">Nasıl açarım?</button></div><p id="help"></p></section><section class="card"><strong>📈 Grafik</strong><p><small>“Grafik çiz: 2, 5, 3, 8” yazdığında bu sayfada gerçek grafik oluşturulur. Grafik verilerini sen sağlarsın.</small></p><canvas id="chart" width="650" height="260" hidden></canvas><div class="row"><button id="savechart" class="secondary" hidden>Grafiği PNG indir</button></div></section><section class="card"><strong>🧬 Kalite ve gelişim</strong><p><small>Sohbet yanıtını puanlayabilirsin. Puanlar bu tarayıcıda tutulur. Otomatik kod değiştirme ve yayımlama etkin değildir; güvenli bir sunucu ve test sistemi gerekir.</small></p><div class="row"><button id="good" class="secondary">👍 İyi yanıt</button><button id="bad" class="secondary">👎 Geliştirilmeli</button><span id="rating"></span></div></section></main><script type="module">
-const $=id=>document.getElementById(id);const token=new URLSearchParams(location.search).get("token");const local=location.hostname==="127.0.0.1"&&location.port==="8765"&&!!token;let engine=null,busy=false,last='',controller=null;let history=[];try{history=JSON.parse(localStorage.getItem('burak-chat-v4')||'[]');if(!Array.isArray(history))history=[]}catch{history=[]}const save=()=>{try{localStorage.setItem('burak-chat-v4',JSON.stringify(history.slice(-60)))}catch{}};function render(){const box=$('chat');box.replaceChildren();$('hero').hidden=history.length>0;for(const m of history){const d=document.createElement('div');d.className='bubble '+(m.role==='user'?'user':'');d.textContent=(m.role==='user'?'Sen: ':'Burak AI: ')+m.content;box.append(d)}box.scrollTop=box.scrollHeight}render();function state(s){$('status').textContent=s}function lock(b){busy=b;$('send').disabled=b;$('load').disabled=b;$('model').disabled=b;$('stop').disabled=!b}const mod=()=>import('https://esm.run/@mlc-ai/web-llm');$('load').onclick=async()=>{lock(true);try{if(!navigator.gpu)throw Error('WebGPU bulunamadı. Güncel Chrome/Edge ve ekran kartı hızlandırmasını kontrol et.');state('Model hazırlanıyor. İlk yükleme indirme gerektirebilir...');const webllm=await mod();const id=$('model').value;const available=webllm.prebuiltAppConfig.model_list.some(x=>x.model_id===id);if(!available)throw Error('Bu model WebLLM sürümünde bulunamadı; başka model seç.');engine=await webllm.CreateMLCEngine(id,{initProgressCallback:p=>state('Yükleniyor: '+(p.text||Math.round((p.progress||0)*100)+'%'))});state('✅ Model hazır: '+id)}catch(e){engine=null;state('Yükleme hatası: '+e.message)}finally{lock(false)}};function maybeChart(text){const match=text.match(/(?:grafik\s*(?:çiz|oluştur)?\s*[:：]?\s*)([-+\d.,\s]+)/i);if(!match)return false;const nums=(match[1].match(/-?\d+(?:[.,]\d+)?/g)||[]).map(x=>Number(x.replace(',','.'))).filter(Number.isFinite).slice(0,30);if(nums.length<2)return false;const c=$('chart'),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);const lo=Math.min(0,...nums),hi=Math.max(1,...nums),pad=35;ctx.strokeStyle='#bbb';ctx.beginPath();ctx.moveTo(pad,15);ctx.lineTo(pad,225);ctx.lineTo(630,225);ctx.stroke();ctx.strokeStyle='#2563eb';ctx.lineWidth=3;ctx.beginPath();nums.forEach((n,i)=>{const x=pad+i*(580/Math.max(1,nums.length-1)),y=225-(n-lo)/(hi-lo)*200;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();ctx.fillStyle='#222';ctx.font='13px sans-serif';ctx.fillText('Değerler: '+nums.join(', '),35,250);c.hidden=false;$('savechart').hidden=false;return true}
-$('send').onclick=async()=>{if(busy)return;const q=$('prompt').value.trim();if(!q)return;history.push({role:'user',content:q});$('prompt').value='';save();render();if(maybeChart(q)){history.push({role:'assistant',content:'Grafiği oluşturdum. Aşağıdaki PNG indirme düğmesiyle kaydedebilirsin.'});save();render();return}if(!engine){history.push({role:'assistant',content:'Yanıt için üstten bir model seçip “Modeli yükle”ye bas. Hızlı modelle başlamanı öneririm.'});save();render();return}lock(true);controller=new AbortController();state('Yanıt başlıyor...');history.push({role:'assistant',content:''});render();try{const messages=[{role:'system',content:'Türkçe yardımcı asistan. Yazım hatalarını anla. Kod istenirse çalışır kod ve açma adımlarını anlat. İndirme bağlantısı oluşturduğunu veya siteyi yayımladığını uydurma. Kısa, doğru ve faydalı yanıt ver.'},...history.slice(0,-1).slice(-12)];const stream=await engine.chat.completions.create({messages,stream:true,max_tokens:700,temperature:0.6});for await(const chunk of stream){if(controller.signal.aborted)break;history[history.length-1].content+=chunk.choices?.[0]?.delta?.content||'';render();state('Yanıt yazılıyor...')}last=history.at(-1).content||'';if(!last)history[history.length-1].content='Yanıt durduruldu veya boş geldi.';save();render();state('✅ Hazır')}catch(e){history[history.length-1].content='Hata: '+e.message;save();render();state('Yanıt hatası')}finally{lock(false);controller=null}};$('stop').onclick=()=>{controller?.abort();state('Durdurma istendi')};$('prompt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('send').click()}});$('new').onclick=()=>{history=[];save();render();state('Yeni sohbet açıldı')};$('download').onclick=()=>{const txt=last||[...history].reverse().find(x=>x.role==='assistant')?.content;if(!txt){$('help').textContent='Önce bir yanıt oluştur.';return}const blob=new Blob([txt],{type:'text/plain;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='burak-ai-yanit.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};$('how').onclick=()=>{$('help').textContent='1. Yanıtı indir. 2. Dosyayı Not Defteri ile aç. 3. HTML koduysa index.html olarak, Python koduysa main.py olarak kaydet. 4. HTML dosyasına çift tıkla; Python için Python kurulu olmalı. Bilmediğin kodu çalıştırmadan önce incele.'};$('savechart').onclick=()=>{const a=document.createElement('a');a.href=$('chart').toDataURL('image/png');a.download='burak-grafik.png';a.click()};function rate(kind){let list=[];try{list=JSON.parse(localStorage.getItem('burak-quality')||'[]')}catch{}list.push({kind,date:new Date().toISOString(),model:$('model').value});localStorage.setItem('burak-quality',JSON.stringify(list.slice(-100)));$('rating').textContent='Değerlendirme kaydedildi ('+list.length+')'}async function generate(kind){const prompt=$('prompt').value.trim();if(!prompt){$('mediaStatus').textContent='Önce mesaj kutusuna görsel/video açıklamasını yaz.';return}if(!local){$('mediaStatus').textContent='Üretim yalnızca Burak_AI_Baslat.bat ile açılan yerel sitede etkin.';return}if(!confirm('Bu görev kendi ekran kartında çalışacak. Başlatılsın mı?'))return;const headers={'Content-Type':'application/json','X-Burak-Token':token};$('mediaStatus').textContent='Görev gönderiliyor...';try{let r=await fetch('/api/generate',{method:'POST',headers,body:JSON.stringify({kind,prompt})});let j=await r.json();if(!r.ok)throw Error(j.error);const job=j.job;for(let n=0;n<900;n++){await new Promise(resolve=>setTimeout(resolve,2000));r=await fetch('/api/job/'+job,{headers});j=await r.json();if(j.status==='error')throw Error(j.error);if(j.status==='done'){const area=$('mediaResult');area.replaceChildren();for(let i=0;i<j.files.length;i++){const f=j.files[i];const response=await fetch('/api/file?job='+job+'&i='+i,{headers});if(!response.ok)continue;const blob=await response.blob(),url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=f.filename;a.textContent='📥 '+f.filename;area.append(a,document.createElement('br'));const el=/\.(mp4|webm|mov)$/i.test(f.filename)?document.createElement('video'):document.createElement('img');el.src=url;el.style.maxWidth='100%';if(el.tagName==='VIDEO')el.controls=true;area.append(el)}$('mediaStatus').textContent='Üretim tamamlandı';return}$('mediaStatus').textContent='ComfyUI çalışıyor... ('+j.status+')'}throw Error('Takip süresi doldu')}catch(e){$('mediaStatus').textContent='Üretim hatası: '+e.message}}$('image').onclick=()=>generate('image');$('video').onclick=()=>generate('video');$('good').onclick=()=>rate('good');$('bad').onclick=()=>rate('bad');
-</script></body></html>
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 
+<title>Turkish AI Name by Burak | Türkçe Yapay Zekâ</title>
 
-========== burak_local.py ==========
-"""Local-only ComfyUI bridge; Python standard library, no cloud API."""
-import json, secrets, copy, os, threading, time, urllib.request, urllib.parse
-from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
-from pathlib import Path
-ROOT=Path(__file__).resolve().parent
-TOKEN=secrets.token_urlsafe(32)
-JOBS={}
-LOCK=threading.Lock()
-COMFY='http://127.0.0.1:8188'
+<meta name="description"
+content="Turkish AI Name by Burak. Türkçe yapay zekâ sohbeti, kodlama, grafik oluşturma ve kişisel AI geliştirme.">
 
-def workflow(kind,text):
-    name='workflow_video_api.json' if kind=='video' else 'workflow_image_api.json'
-    path=ROOT/name
-    if not path.exists(): raise ValueError(name+' eksik. ComfyUI API formatında dışa aktar.')
-    graph=json.loads(path.read_text(encoding='utf-8'))
-    if not isinstance(graph,dict) or not graph: raise ValueError('Geçersiz API iş akışı')
-    graph=copy.deepcopy(graph)
-    # Only replace text in positive CLIPTextEncode nodes; leave model/node parameters fixed.
-    nodes=[v for v in graph.values() if isinstance(v,dict) and v.get('class_type')=='CLIPTextEncode' and isinstance(v.get('inputs',{}).get('text'),str)]
-    positives=[v for v in nodes if 'negative' not in str(v.get('_meta',{}).get('title','')).lower()]
-    if not positives: raise ValueError('Pozitif CLIPTextEncode düğümü bulunamadı')
-    positives[0]['inputs']['text']=text
-    return graph
+<meta name="robots" content="index, follow">
 
-def comfy(path,payload=None):
-    data=None if payload is None else json.dumps(payload).encode()
-    req=urllib.request.Request(COMFY+path,data=data,headers={'Content-Type':'application/json'} if data else {})
-    with urllib.request.urlopen(req,timeout=20) as r:return json.load(r)
+<link rel="canonical"
+href="https://burakerdemserin-lab.github.io/burak-en-iyisi.github.io/">
 
-def run_job(jobid,kind,text):
-    try:
-        graph=workflow(kind,text)
-        response=comfy('/prompt',{'prompt':graph})
-        pid=response.get('prompt_id')
-        if not pid:raise ValueError('ComfyUI görevi reddetti: '+str(response)[:300])
-        with LOCK:JOBS[jobid].update(status='running',prompt_id=pid)
-        for _ in range(1800):
-            time.sleep(2)
-            result=comfy('/history/'+urllib.parse.quote(pid))
-            if pid not in result:continue
-            item=result[pid]
-            if item.get('status',{}).get('status_str')=='error':raise ValueError('ComfyUI üretim hatası')
-            files=[]
-            for output in item.get('outputs',{}).values():
-                for key in ('images','gifs','videos'):
-                    for f in output.get(key,[]):
-                        if f.get('type')=='output':files.append({k:f.get(k,'') for k in ('filename','subfolder','type')})
-            with LOCK:JOBS[jobid].update(status='done',files=files)
-            return
-        raise TimeoutError('Üretim takip süresi doldu; ComfyUI geçmişini kontrol et')
-    except Exception as e:
-        with LOCK:JOBS[jobid].update(status='error',error=str(e))
+<style>
+* {
+  box-sizing: border-box;
+}
 
-class Handler(BaseHTTPRequestHandler):
-    def respond(self,status,data,ctype='application/json'):
-        b=data if isinstance(data,bytes) else json.dumps(data,ensure_ascii=False).encode()
-        self.send_response(status);self.send_header('Content-Type',ctype+'; charset=utf-8');self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.end_headers();self.wfile.write(b)
-    def authorized(self):
-        return (self.headers.get('Host')=='127.0.0.1:8765' and self.headers.get('X-Burak-Token')==TOKEN and self.headers.get('Origin') in (None,'http://127.0.0.1:8765'))
-    def do_GET(self):
-        p=urllib.parse.urlparse(self.path)
-        if self.headers.get('Host')!='127.0.0.1:8765':return self.respond(403,{'error':'Geçersiz adres'})
-        if p.path=='/':return self.respond(200,(ROOT/'index.html').read_bytes(),'text/html')
-        if p.path=='/api/status':return self.respond(200,{'local':True})
-        if p.path.startswith('/api/job/'):
-            if not self.authorized():return self.respond(403,{'error':'Erişim reddedildi'})
-            with LOCK:j=JOBS.get(p.path.rsplit('/',1)[-1])
-            return self.respond(200,j) if j else self.respond(404,{'error':'Görev yok'})
-        if p.path=='/api/file':
-            if not self.authorized():return self.respond(403,{'error':'Erişim reddedildi'})
-            q=urllib.parse.parse_qs(p.query);job=q.get('job',[''])[0];idx=int(q.get('i',['-1'])[0])
-            with LOCK:files=JOBS.get(job,{}).get('files',[])
-            if not 0<=idx<len(files):return self.respond(404,{'error':'Dosya yok'})
-            f=files[idx];params=urllib.parse.urlencode(f)
-            try:
-                with urllib.request.urlopen(COMFY+'/view?'+params,timeout=30) as r:
-                    data=r.read(150*1024*1024+1)
-                    if len(data)>150*1024*1024:raise ValueError('Dosya çok büyük')
-                    ct=r.headers.get('Content-Type','application/octet-stream')
-                return self.respond(200,data,ct)
-            except Exception as e:return self.respond(502,{'error':str(e)})
-        self.respond(404,{'error':'Bulunamadı'})
-    def do_POST(self):
-        if self.path!='/api/generate' or not self.authorized():return self.respond(403,{'error':'Erişim reddedildi'})
-        try:
-            size=int(self.headers.get('Content-Length','0'))
-            if not 0<size<10000:raise ValueError('İstek boyutu geçersiz')
-            data=json.loads(self.rfile.read(size));kind=data.get('kind');text=data.get('prompt','').strip()
-            if kind not in ('image','video') or not 1<=len(text)<=1200:raise ValueError('Tür veya açıklama geçersiz')
-            workflow(kind,text) # validate before accepting
-            with LOCK:
-                if any(x['status'] in ('queued','running') for x in JOBS.values()):raise ValueError('Önceki görev bitmedi')
-                job=secrets.token_hex(12);JOBS[job]={'status':'queued','files':[]}
-            threading.Thread(target=run_job,args=(job,kind,text),daemon=True).start()
-            self.respond(202,{'job':job})
-        except Exception as e:self.respond(400,{'error':str(e)})
-    def log_message(self,*args):pass
+body {
+  margin: 0;
+  background: #faf8f3;
+  color: #171717;
+  font-family: Arial, sans-serif;
+}
 
-if __name__=='__main__':
-    import webbrowser
-    print('YEREL ERISIM ANAHTARI (kimseyle paylasma):',TOKEN)
-    print('Adres: http://127.0.0.1:8765/?token='+TOKEN)
-    print('Sadece bu bilgisayardan erisilebilir. Kapatmak icin pencereyi kapat.')
-    server=ThreadingHTTPServer(('127.0.0.1',8765),Handler)
-    webbrowser.open('http://127.0.0.1:8765/?token='+TOKEN)
-    server.serve_forever()
+header {
+  background: #ffffff;
+  border-bottom: 1px solid #e5e5e5;
+  padding: 18px;
+}
 
+header h1 {
+  margin: 0;
+  font-size: 23px;
+  color: #111111;
+}
 
-========== Burak_AI_Baslat.bat ==========
-@echo off
-cd /d "%~dp0"
-py -3 burak_local.py
-if errorlevel 1 python burak_local.py
-pause
+header p {
+  color: #666666;
+  margin-bottom: 0;
+}
 
+nav {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 15px;
+  background: #ffffff;
+  border-bottom: 1px solid #eeeeee;
+}
 
-========== burak_evolution.py ==========
-"""Safe local evolution: propose and validate; never silently publish."""
-import ast, json, difflib, datetime, urllib.request, pathlib, subprocess, sys
-ROOT=pathlib.Path(__file__).resolve().parent
-OUT=ROOT/'gelisim_onerileri'
-ALLOWED={'index.html','burak_local.py','burak_evolution.py'}
+button {
+  background: #242424;
+  color: white;
+  border: none;
+  padding: 12px 17px;
+  border-radius: 11px;
+  cursor: pointer;
+  font-size: 14px;
+}
 
-def model_proposal(target,instruction):
-    if target not in ALLOWED:raise ValueError('Bu dosya degistirilemez')
-    old=(ROOT/target).read_text(encoding='utf-8')
-    prompt=(f'You are a careful senior developer. Return ONLY the entire corrected source file, no markdown fences. '
-            f'Preserve all existing features. Request in Turkish: {instruction}\nFILE: {target}\nSOURCE:\n{old[:28000]}')
-    req=urllib.request.Request('http://127.0.0.1:11434/api/generate',data=json.dumps({'model':'qwen3:4b','prompt':prompt,'stream':False,'options':{'num_predict':6500}}).encode(),headers={'Content-Type':'application/json'})
-    with urllib.request.urlopen(req,timeout=900) as r:answer=json.load(r)['response'].strip()
-    if answer.startswith('```'):
-        answer='\n'.join(answer.splitlines()[1:-1])
-    if len(answer)<len(old)*0.4:raise ValueError('Yanıt eksik görünüyor; reddedildi')
-    if target.endswith('.py'):ast.parse(answer)
-    if target.endswith('.html') and not ('<html' in answer.lower() and '</html>' in answer.lower()):raise ValueError('HTML eksik')
-    return old,answer
+button:hover {
+  background: #444444;
+}
 
-def propose(target,instruction):
-    old,new=model_proposal(target,instruction)
-    OUT.mkdir(exist_ok=True)
-    stamp=datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
-    proposal=OUT/(stamp+'_'+target.replace('.','_'))
-    proposal.with_suffix('.candidate.txt').write_text(new,encoding='utf-8')
-    diff=''.join(difflib.unified_diff(old.splitlines(True),new.splitlines(True),fromfile='eski/'+target,tofile='onerilen/'+target))
-    proposal.with_suffix('.diff.txt').write_text(diff,encoding='utf-8')
-    return proposal
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
 
-if __name__=='__main__':
-    print('BURAK AI GELISIM - sadece ONERI olusturur, canli siteyi degistirmez.')
-    print('Ollama uygulamasi ve qwen3:4b modeli kurulu ve calisir olmali.')
-    try:
-        target=input('Dosya (index.html / burak_local.py / burak_evolution.py): ').strip()
-        instruction=input('Neyi gelistirelim?: ').strip()
-        if not 5<=len(instruction)<=500:raise ValueError('Aciklama 5-500 karakter olmali')
-        result=propose(target,instruction)
-        print('Oneri kaydedildi:',result,'\nDiff dosyasini incele. Otomatik uygulama YOK.')
-    except Exception as exc:print('Gelistirme basarisiz:',exc)
-    input('Kapatmak icin Enter...')
+button.secondary {
+  background: #ece8e0;
+  color: #222222;
+}
 
+button.active {
+  background: #111111;
+  color: white;
+}
 
-========== Burak_Gelistir.bat ==========
-@echo off
-cd /d "%~dp0"
-py -3 burak_evolution.py
-if errorlevel 1 python burak_evolution.py
-pause
+main {
+  max-width: 900px;
+  margin: auto;
+  padding: 20px;
+}
 
+.page[hidden] {
+  display: none;
+}
 
-========== test_burak.py ==========
-import ast, pathlib, unittest, tempfile
-from unittest.mock import patch
-import burak_evolution as evo
-import burak_local as local
-class TestBurak(unittest.TestCase):
- def test_python_files_compile(self):
-  for name in ['burak_local.py','burak_evolution.py']:
-   ast.parse((evo.ROOT/name).read_text(encoding='utf-8'))
- def test_invalid_target(self):
-  with self.assertRaises(ValueError):evo.model_proposal('../secret.txt','x')
- def test_workflow_prompt(self):
-  with tempfile.TemporaryDirectory() as d:
-   path=pathlib.Path(d)
-   (path/'workflow_image_api.json').write_text('{"1":{"class_type":"CLIPTextEncode","inputs":{"text":"old"}}}',encoding='utf-8')
-   with patch.object(local,'ROOT',path):
-    graph=local.workflow('image','Yeni sahne')
-   self.assertEqual(graph['1']['inputs']['text'],'Yeni sahne')
- def test_no_workflow(self):
-  with tempfile.TemporaryDirectory() as d:
-   with patch.object(local,'ROOT',pathlib.Path(d)):
-    with self.assertRaises(ValueError):local.workflow('video','x')
-if __name__=='__main__':unittest.main()
+.welcome {
+  text-align: center;
+  padding: 35px 10px;
+}
 
+.flag {
+  font-size: 75px;
+}
 
-========== KURULUM_BURAK.txt ==========
-TURKISH AI NAME BY BURAK - KURULUM
+.welcome h2 {
+  color: #111111;
+  font-size: 30px;
+}
 
-WEB: index.html dosyasini GitHub deposundaki index.html ile degistir.
-GitHub: https://github.com/burakerdemserin-lab/burak-en-iyisi.github.io/edit/main/index.html
-Site: https://burakerdemserin-lab.github.io/burak-en-iyisi.github.io/
+.welcome p {
+  color: #606060;
+}
 
-YEREL GORSEL / VIDEO:
-1. Python 3 kurulu olsun. ComfyUI Desktop acik ve sadece 127.0.0.1:8188 adresinde olsun.
-2. ComfyUI icinde gercek goruntu ve video modellerini indirip calistir.
-3. Her biri icin API formatinda workflow disa aktar: workflow_image_api.json ve workflow_video_api.json.
-4. Bu iki JSON dosyasini index.html, burak_local.py ve Burak_AI_Baslat.bat ile AYNI klasore koy.
-5. Burak_AI_Baslat.bat dosyasina cift tikla. Acilan yerel sitede prompt yazip Gorsel uret / Video uret dugmesine bas.
-6. Yerel isteklerde onay penceresi acilir. Baska bilgisayarlardan GPU erisimi saglanmaz.
+.card {
+  background: white;
+  padding: 20px;
+  border: 1px solid #e8e3da;
+  border-radius: 17px;
+  margin: 15px 0;
+}
 
-UYARI: API JSON'unda pozitif CLIPTextEncode dugumu bulunmali. Wan is akisinda farkli metin dugumu varsa baglanti uyarlanmali. Model ve workflow eksikse gercek uretim yapilmaz. Uretim ComfyUI icinde dogrulanmadi.
+textarea {
+  width: 100%;
+  min-height: 105px;
+  padding: 14px;
+  border: 1px solid #cccccc;
+  border-radius: 12px;
+  resize: vertical;
+  font-size: 16px;
+  color: #111111;
+  background: white;
+}
 
-GELISIM: Yanit degerlendirmesi yerel kayit yapar, kaynak kodu otomatik degistirmez. 7/24 kendi kendine kod guncelleme bu pakette yoktur.
+select {
+  padding: 11px;
+  border-radius: 10px;
+  border: 1px solid #cccccc;
+  background: white;
+  color: #111111;
+}
 
+.row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 12px;
+}
 
-========== robots.txt ==========
-User-agent: *
-Allow: /
+#chat {
+  min-height: 150px;
+  max-height: 60vh;
+  overflow-y: auto;
+}
 
+.message {
+  background: #f1eee8;
+  padding: 15px;
+  margin: 12px 0;
+  border-radius: 14px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #222222;
+}
 
-========== sitemap.xml ==========
-<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://burakerdemserin-lab.github.io/burak-en-iyisi.github.io/</loc></url></urlset>
+.message.user {
+  background: #e4f0ff;
+}
+
+.message strong {
+  color: #111111;
+}
+
+.status {
+  color: #555555;
+  font-size: 14px;
+}
+
+#chart {
+  max-width: 100%;
+  background: white;
+  border: 1px solid #dddddd;
+  border-radius: 12px;
+  margin-top: 15px;
+}
+
+a {
+  color: #174b93;
+}
+
+button:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 3px solid #2563eb;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>🇹🇷 Turkish AI Name by Burak</h1>
+  <p>Türkçe Yapay Zekâ Asistanı</p>
+</header>
+
+<nav>
+  <button class="active" data-page="sohbet">
+    💬 Sohbet
+  </button>
+
+  <button class="secondary" data-page="gelisim">
+    🧬 Geliştirme
+  </button>
+
+  <button class="secondary" data-page="indir">
+    ⬇️ İndir
+  </button>
+</nav>
+
+<main>
+
+<!-- SOHBET -->
+
+<section id="page-sohbet" class="page">
+
+  <div id="welcome" class="welcome">
+    <div class="flag">🇹🇷</div>
+
+    <h2>Merhaba Burak!</h2>
+
+    <p>Bugün birlikte ne yapalım?</p>
+    <p>Kod yazabilir, sorular sorabilir ve grafik oluşturabilirsin.</p>
+  </div>
+
+  <div class="card">
+
+    <div class="row">
+      <label for="model">🧠 Yapay zekâ modeli:</label>
+
+      <select id="model">
+        <option value="Qwen3-0.6B-q4f16_1-MLC">
+          Hızlı
+        </option>
+
+        <option value="Qwen3-1.7B-q4f16_1-MLC">
+          Dengeli
+        </option>
+
+        <option value="Qwen3-4B-q4f16_1-MLC">
+          Güçlü
+        </option>
+
+        <option value="Qwen3-8B-q4f16_1-MLC">
+          Çok güçlü
+        </option>
+      </select>
+
+      <button id="loadModel">
+        Modeli Yükle
+      </button>
+
+      <button id="newChat" class="secondary">
+        Yeni Sohbet
+      </button>
+    </div>
+
+    <p id="modelStatus" class="status">
+      Sohbete başlamak için modeli yükle.
+    </p>
+
+  </div>
+
+  <div id="chat" aria-live="polite"></div>
+
+  <div class="card">
+
+    <textarea
+      id="messageInput"
+      placeholder="Burak AI'ya istediğini yaz..."
+    ></textarea>
+
+    <div class="row">
+
+      <button id="sendMessage">
+        Gönder ➤
+      </button>
+
+      <button id="stopMessage" class="secondary" disabled>
+        Durdur
+      </button>
+
+      <button id="downloadAnswer" class="secondary">
+        📥 Yanıtı İndir
+      </button>
+
+      <button id="showInstructions" class="secondary">
+        📖 Nasıl Çalıştırılır?
+      </button>
+
+    </div>
+
+    <p id="instructions" class="status"></p>
+
+  </div>
+
+  <div class="card">
+
+    <h3>📈 Grafik Oluşturma</h3>
+
+    <p class="status">
+      Sohbete örneğin "Grafik çiz: 5, 10, 8, 15" yaz.
+    </p>
+
+    <canvas
+      id="chart"
+      width="650"
+      height="260"
+      hidden
+    ></canvas>
+
+    <button id="downloadChart" hidden>
+      Grafiği PNG İndir
+    </button>
+
+  </div>
+
+</section>
+
+<!-- GELİŞTİRME -->
+
+<section id="page-gelisim" class="page" hidden>
+
+  <div class="card">
+
+    <h2>🧬 Burak AI Geliştirme Merkezi</h2>
+
+    <p>
+      Yapay zekânın nasıl davranmasını istediğini buraya yaz.
+    </p>
+
+    <p class="status">
+      İstekler tarayıcında saklanır.
+      Bunlar sohbet modelinin davranışını kişiselleştirmek
+      için kullanılabilir.
+      Kaydetmek, kaynak kodu otomatik değiştirmez.
+    </p>
+
+    <textarea
+      id="developmentInput"
+      placeholder="Örneğin: Daha ayrıntılı kod yaz. Hataları kontrol et. Oyun geliştirmede dosyaları tek tek açıkla."
+    ></textarea>
+
+    <div class="row">
+
+      <button id="saveDevelopment">
+        İsteğimi Kaydet
+      </button>
+
+      <button id="downloadDevelopment" class="secondary">
+        İsteklerimi İndir
+      </button>
+
+    </div>
+
+    <p id="developmentStatus" class="status"></p>
+
+    <h3>Kaydedilen geliştirme istekleri</h3>
+
+    <div id="developmentList"></div>
+
+  </div>
+
+</section>
+
+<!-- İNDİR -->
+
+<section id="page-indir" class="page" hidden>
+
+  <div class="card">
+
+    <h2>⬇️ Turkish AI Name by Burak</h2>
+
+    <p>
+      Web arayüzünün HTML dosyasını bilgisayarına indirebilirsin.
+    </p>
+
+    <button id="downloadApp">
+      Web Sürümünü İndir
+    </button>
+
+    <p class="status">
+      Bu HTML dosyası tek başına Windows uygulaması değildir.
+      Yerel görsel/video üretimi için ayrıca ComfyUI
+      ve yerel bağlantı motoru gerekir.
+    </p>
+
+  </div>
+
+</section>
+
+</main>
+
+<script type="module">
+
+const $ = id => document.getElementById(id);
+
+let engine = null;
+let busy = false;
+let stopRequested = false;
+let history = [];
+let lastAnswer = "";
+
+const CHAT_KEY = "burak-ai-chat";
+const DEV_KEY = "burak-ai-development";
+
+function readJSON(key, fallback) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key));
+    return Array.isArray(value) ? value : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+history = readJSON(CHAT_KEY, []);
+
+function saveHistory() {
+  try {
+    localStorage.setItem(
+      CHAT_KEY,
+      JSON.stringify(history.slice(-60))
+    );
+  } catch (error) {
+    console.warn("Sohbet kaydedilemedi:", error);
+  }
+}
+
+function renderChat() {
+
+  const chat = $("chat");
+  chat.replaceChildren();
+
+  $("welcome").hidden = history.length > 0;
+
+  for (const message of history) {
+
+    const bubble = document.createElement("div");
+
+    bubble.className =
+      "message " +
+      (message.role === "user" ? "user" : "");
+
+    const title = document.createElement("strong");
+
+    title.textContent =
+      message.role === "user"
+        ? "Sen:"
+        : "Burak AI:";
+
+    const text = document.createElement("div");
+    text.textContent = message.content;
+
+    bubble.append(title, text);
+    chat.appendChild(bubble);
+  }
+
+  chat.scrollTop = chat.scrollHeight;
+}
+
+renderChat();
+
+function setStatus(text) {
+  $("modelStatus").textContent = text;
+}
+
+function setBusy(value) {
+
+  busy = value;
+
+  $("sendMessage").disabled = value;
+  $("loadModel").disabled = value;
+  $("model").disabled = value;
+  $("stopMessage").disabled = !value;
+}
+
+function getDevelopmentRequests() {
+  return readJSON(DEV_KEY, []);
+}
+
+function getDevelopmentInstructions() {
+
+  const requests = getDevelopmentRequests();
+
+  return requests
+    .slice(-10)
+    .map(item => item.text)
+    .join("\n");
+}
+
+function systemInstructions() {
+
+  return `
+Sen Turkish AI Name by Burak adlı Türkçe yapay zekâ asistanısın.
+
+Kullanıcının yazım hatalarını anlamaya çalış.
+
+Yardımcı, doğru, ayrıntılı ve anlaşılır ol.
+
+Kod istendiğinde:
+
+1. Önce istenen programın amacını açıkla.
+2. Gerekli dosyaları belirt.
+3. Eksiksiz kod oluşturmaya çalış.
+4. Dosyaların nereye kaydedileceğini anlat.
+5. Gerekli bağımlılıkları belirt.
+6. Kurulum adımlarını açıkla.
+7. Programın nasıl başlatılacağını anlat.
+8. Test yöntemlerini göster.
+9. Olası hataları ve çözümlerini açıkla.
+10. Güvenlik sorunlarını değerlendir.
+
+Çalıştırmadığın kodu test edilmiş gibi gösterme.
+
+Gerçekte oluşturmadığın dosyalar için indirme bağlantısı uydurma.
+
+Yayımlanmamış projeler için çalışan internet adresi uydurma.
+
+Kullanıcının kişisel tercihlerini dikkate al:
+
+${getDevelopmentInstructions()}
+`;
+}
+
+$("loadModel").addEventListener("click", async () => {
+
+  if (busy) return;
+
+  setBusy(true);
+
+  try {
+
+    if (!navigator.gpu) {
+      throw new Error(
+        "WebGPU bulunamadı. Güncel Chrome veya Edge kullan."
+      );
+    }
+
+    setStatus("Model kütüphanesi hazırlanıyor...");
+
+    const webllm = await import(
+      "https://esm.run/@mlc-ai/web-llm"
+    );
+
+    const selectedModel = $("model").value;
+
+    const supported =
+      webllm.prebuiltAppConfig.model_list.some(
+        item => item.model_id === selectedModel
+      );
+
+    if (!supported) {
+      throw new Error(
+        "Bu model mevcut WebLLM sürümünde bulunamadı. Başka model seç."
+      );
+    }
+
+    setStatus("Model yükleniyor...");
+
+    engine = await webllm.CreateMLCEngine(
+      selectedModel,
+      {
+        initProgressCallback: progress => {
+          setStatus(
+            progress.text ||
+            "Model yükleniyor..."
+          );
+        }
+      }
+    );
+
+    setStatus("✅ Model hazır.");
+
+  } catch (error) {
+
+    engine = null;
+
+    setStatus("Model hatası: " + error.message);
+
+  } finally {
+
+    setBusy(false);
+
+  }
+
+});
+
+function downloadText(filename, text, type = "text/plain") {
+
+  const blob = new Blob(
+    [text],
+    { type }
+  );
+
+  const url = URL.createObjectURL(blob);
+
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = filename;
+
+  link.click();
+
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 2000);
+}
+
+function createChart(text) {
+
+  const match = text.match(
+    /grafik\s*(?:çiz|oluştur)?\s*[:：]?\s*([\d.,\s+-]+)/i
+  );
+
+  if (!match) return false;
+
+  const numbers = (
+    match[1].match(/-?\d+(?:[.,]\d+)?/g) || []
+  )
+    .map(value => Number(value.replace(",", ".")))
+    .filter(Number.isFinite)
+    .slice(0, 30);
+
+  if (numbers.length < 2) return false;
+
+  const canvas = $("chart");
+  const ctx = canvas.getContext("2d");
+
+  ctx.clearRect(0, 0, 650, 260);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, 650, 260);
+
+  const minimum = Math.min(0, ...numbers);
+  const maximum = Math.max(1, ...numbers);
+
+  ctx.strokeStyle = "#cccccc";
+  ctx.lineWidth = 1;
+
+  ctx.beginPath();
+  ctx.moveTo(35, 15);
+  ctx.lineTo(35, 225);
+  ctx.lineTo(630, 225);
+  ctx.stroke();
+
+  ctx.strokeStyle = "#2563eb";
+  ctx.lineWidth = 3;
+
+  ctx.beginPath();
+
+  numbers.forEach((number, index) => {
+
+    const x =
+      35 +
+      index * (580 / Math.max(1, numbers.length - 1));
+
+    const y =
+      225 -
+      ((number - minimum) / (maximum - minimum)) * 200;
+
+    if (index === 0) {
+      ctx.moveTo(x, y);
+    } else {
+      ctx.lineTo(x, y);
+    }
+
+  });
+
+  ctx.stroke();
+
+  ctx.fillStyle = "#222222";
+  ctx.font = "13px Arial";
+
+  ctx.fillText(
+    "Değerler: " + numbers.join(", "),
+    35,
+    250
+  );
+
+  canvas.hidden = false;
+  $("downloadChart").hidden = false;
+
+  return true;
+}
+
+async function sendMessage() {
+
+  if (busy) return;
+
+  const question = $("messageInput").value.trim();
+
+  if (!question) return;
+
+  history.push({
+    role: "user",
+    content: question
+  });
+
+  // Yazma kutusu temizlenir.
+  $("messageInput").value = "";
+
+  // Mesaj sohbet geçmişinde kalır.
+  saveHistory();
+  renderChat();
+
+  if (createChart(question)) {
+
+    history.push({
+      role: "assistant",
+      content:
+        "Grafiğini oluşturdum. Aşağıdaki PNG düğmesiyle indirebilirsin."
+    });
+
+    saveHistory();
+    renderChat();
+
+    return;
+  }
+
+  if (!engine) {
+
+    history.push({
+      role: "assistant",
+      content:
+        "Sohbete başlamak için üstten bir model seç ve Modeli Yükle düğmesine bas."
+    });
+
+    saveHistory();
+    renderChat();
+
+    return;
+  }
+
+  setBusy(true);
+  stopRequested = false;
+
+  history.push({
+    role: "assistant",
+    content: ""
+  });
+
+  renderChat();
+
+  try {
+
+    setStatus("Yanıt hazırlanıyor...");
+
+    const messages = [
+      {
+        role: "system",
+        content: systemInstructions()
+      },
+      ...history.slice(0, -1).slice(-12)
+    ];
+
+    const stream =
+      await engine.chat.completions.create({
+        messages,
+        stream: true,
+        max_tokens: 1800,
+        temperature: 0.6
+      });
+
+    for await (const chunk of stream) {
+
+      if (stopRequested) break;
+
+      const text =
+        chunk.choices?.[0]?.delta?.content || "";
+
+      history[history.length - 1].content += text;
+
+      renderChat();
+
+      setStatus("Yanıt yazılıyor...");
+    }
+
+    lastAnswer =
+      history[history.length - 1].content;
+
+    if (!lastAnswer) {
+      history[history.length - 1].content =
+        "Yanıt durduruldu veya boş geldi.";
+    }
+
+    saveHistory();
+    renderChat();
+
+    setStatus("✅ Hazır.");
+
+  } catch (error) {
+
+    history[history.length - 1].content =
+      "Yanıt hatası: " + error.message;
+
+    saveHistory();
+    renderChat();
+
+    setStatus("Yanıt oluşturulamadı.");
+
+  } finally {
+
+    setBusy(false);
+
+  }
+}
+
+$("sendMessage").addEventListener(
+  "click",
+  sendMessage
+);
+
+$("messageInput").addEventListener(
+  "keydown",
+  event => {
+
+    if (event.key === "Enter" && !event.shiftKey) {
+
+      event.preventDefault();
+
+      sendMessage();
+
+    }
+
+  }
+);
+
+$("stopMessage").addEventListener(
+  "click",
+  () => {
+
+    stopRequested = true;
+
+    setStatus("Durdurma istendi.");
+
+  }
+);
+
+$("newChat").addEventListener(
+  "click",
+  () => {
+
+    if (busy) return;
+
+    history = [];
+    lastAnswer = "";
+
+    saveHistory();
+    renderChat();
+
+    setStatus("Yeni sohbet açıldı.");
+
+  }
+);
+
+$("downloadAnswer").addEventListener(
+  "click",
+  () => {
+
+    const answer =
+      lastAnswer ||
+      [...history]
+        .reverse()
+        .find(item => item.role === "assistant")
+        ?.content;
+
+    if (!answer) {
+
+      $("instructions").textContent =
+        "Önce bir AI yanıtı oluştur.";
+
+      return;
+    }
+
+    downloadText(
+      "burak-ai-yanit.txt",
+      answer
+    );
+
+  }
+);
+
+$("showInstructions").addEventListener(
+  "click",
+  () => {
+
+    $("instructions").textContent =
+      "1. Yanıtı indir. " +
+      "2. TXT dosyasını aç. " +
+      "3. Kodun bulunduğu kısmı uygun dosya uzantısıyla kaydet. " +
+      "4. HTML dosyasına çift tıklayabilirsin. " +
+      "5. Python kodları için Python kurulumu gerekir. " +
+      "6. Çalıştırmadan önce kodu incele.";
+
+  }
+);
+
+$("downloadChart").addEventListener(
+  "click",
+  () => {
+
+    const link = document.createElement("a");
+
+    link.href = $("chart").toDataURL("image/png");
+    link.download = "burak-grafik.png";
+
+    link.click();
+
+  }
+);
+
+// SEKME YÖNETİMİ
+
+document.querySelectorAll("[data-page]").forEach(
+  button => {
+
+    button.addEventListener("click", () => {
+
+      const selected = button.dataset.page;
+
+      ["sohbet", "gelisim", "indir"].forEach(
+        page => {
+
+          $("page-" + page).hidden =
+            page !== selected;
+
+        }
+      );
+
+      document.querySelectorAll("[data-page]").forEach(
+        item => {
+
+          item.classList.toggle(
+            "active",
+            item === button
+          );
+
+          item.classList.toggle(
+            "secondary",
+            item !== button
+          );
+
+        }
+      );
+
+    });
+
+  }
+);
+
+// GELİŞTİRME MERKEZİ
+
+function renderDevelopment() {
+
+  const list = $("developmentList");
+
+  list.replaceChildren();
+
+  const requests = getDevelopmentRequests();
+
+  requests.slice(-20).reverse().forEach(
+    request => {
+
+      const item = document.createElement("div");
+
+      item.className = "message";
+
+      item.textContent = request.text;
+
+      list.appendChild(item);
+
+    }
+  );
+}
+
+renderDevelopment();
+
+$("saveDevelopment").addEventListener(
+  "click",
+  () => {
+
+    const text =
+      $("developmentInput").value.trim();
+
+    if (text.length < 5) {
+
+      $("developmentStatus").textContent =
+        "Lütfen geliştirme isteğini yaz.";
+
+      return;
+    }
+
+    const requests = getDevelopmentRequests();
+
+    requests.push({
+      text,
+      date: new Date().toISOString()
+    });
+
+    try {
+
+      localStorage.setItem(
+        DEV_KEY,
+        JSON.stringify(requests.slice(-100))
+      );
+
+      $("developmentInput").value = "";
+
+      renderDevelopment();
+
+      $("developmentStatus").textContent =
+        "✅ İsteğin kaydedildi. " +
+        "Sonraki sohbet yanıtlarında tercihlerin dikkate alınacak.";
+
+    } catch (error) {
+
+      $("developmentStatus").textContent =
+        "Kaydetme hatası: " + error.message;
+
+    }
+
+  }
+);
+
+$("downloadDevelopment").addEventListener(
+  "click",
+  () => {
+
+    downloadText(
+      "burak-gelisim-istekleri.json",
+      JSON.stringify(
+        getDevelopmentRequests(),
+        null,
+        2
+      ),
+      "application/json"
+    );
+
+  }
+);
+
+// WEB ARAYÜZÜNÜ İNDİRME
+
+$("downloadApp").addEventListener(
+  "click",
+  async () => {
+
+    try {
+
+      const response = await fetch(
+        location.pathname
+      );
+
+      if (!response.ok) {
+        throw new Error("HTML dosyası okunamadı.");
+      }
+
+      const html = await response.text();
+
+      downloadText(
+        "Turkish_AI_Name_by_Burak.html",
+        html,
+        "text/html"
+      );
+
+    } catch (error) {
+
+      alert(
+        "İndirme başarısız: " + error.message
+      );
+
+    }
+
+  }
+);
+
+</script>
+
+</body>
+</html>
