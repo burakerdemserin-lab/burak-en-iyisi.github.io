@@ -386,6 +386,89 @@ def detect_task(text):
 
 
 def task_instruction(task_type):
+    def task_instruction(task_type):
+
+    instructions = {
+
+        "game": """
+KULLANICI OYUN GELISTIRMEK ISTIYOR.
+
+GOREV:
+
+Kullanıcının istediği oyun türünü doğru anla.
+
+Önce oyunun temel oynanışını belirle.
+
+Ardından mümkün olduğunca eksiksiz
+ve çalıştırılabilir oyun kodu hazırla.
+
+OYUNDA BULUNMASI GEREKENLER:
+
+- Oyuncu karakteri
+- Anlamlı hareket mekanikleri
+- Oyun dünyası
+- Gerçek hedefler
+- Engeller
+- İlerleme sistemi
+- Kazanma koşulu
+- Kaybetme koşulu
+- Yeniden başlatma
+- Kontrol açıklamaları
+
+KALITE DENETIMI:
+
+Oyuncu hiçbir şey yapmadan kazanabiliyor mu?
+
+Oyun başlangıçtan hemen sonra bitiyor mu?
+
+Oyun yalnızca sağa sola gitmekten mi oluşuyor?
+
+Oyuncunun gerçek bir hedefi var mı?
+
+Oyunun türü kullanıcının isteğine uyuyor mu?
+
+Kazanma koşulu gerçekten hedefe bağlı mı?
+
+Bu sorularda ciddi eksik varsa
+oyunu tamamlanmış kabul etme.
+
+Kullanıcı platform belirtmediyse
+HTML, CSS ve JavaScript ile tarayıcı oyunu oluştur.
+
+Kodun tamamını ve çalıştırma adımlarını ver.
+""",
+
+        "code": """
+Kullanıcı yazılım geliştirmek istiyor.
+
+Tam kod, dosya yapısı, çalıştırma adımları,
+hata yönetimi ve test yaklaşımı hazırla.
+""",
+
+        "video": """
+Kullanıcı video üretmek istiyor.
+
+Sahne planı ve üretim gereksinimlerini hazırla.
+
+Gerçek üretim yapılmadıysa video üretildiğini söyleme.
+""",
+
+        "image": """
+Kullanıcı görsel üretmek istiyor.
+
+Görselin amacını ve üretim gereksinimlerini belirle.
+
+Gerçek üretim yapılmadıysa görsel üretildiğini söyleme.
+""",
+
+        "general": """
+Kullanıcının isteğini doğru anla.
+
+Anlaşılır, doğal ve düzgün Türkçe cevap ver.
+"""
+    }
+
+    return instructions[task_type]
 
     instructions = {
 
@@ -1616,6 +1699,147 @@ def main():
     finally:
 
         server.server_close()
+        import re
+
+
+def check_mountain_game(code):
+
+    source = code.casefold()
+
+    checks = {
+
+        "Oyun döngüsü":
+            "requestanimationframe" in source,
+
+        "Klavye kontrolü":
+            "keydown" in source,
+
+        "Yer çekimi":
+            any(
+                word in source
+                for word in [
+                    "gravity",
+                    "yercekimi",
+                    "yer_cekimi"
+                ]
+            ),
+
+        "Zıplama":
+            any(
+                word in source
+                for word in [
+                    "jump",
+                    "zipla",
+                    "ziplama"
+                ]
+            ),
+
+        "Engel veya çarpışma":
+            any(
+                word in source
+                for word in [
+                    "collision",
+                    "carpisma",
+                    "engel"
+                ]
+            ),
+
+        "Kamera":
+            "camera" in source
+            or "kamera" in source,
+
+        "Yeniden başlatma":
+            any(
+                word in source
+                for word in [
+                    "restart",
+                    "resetgame",
+                    "yenidenbaslat"
+                ]
+            ),
+
+        "Hedef sistemi":
+            any(
+                word in source
+                for word in [
+                    "goal",
+                    "finish",
+                    "hedef",
+                    "zirve"
+                ]
+            )
+    }
+
+    passed = sum(checks.values())
+
+    total = len(checks)
+
+    score = round(
+        passed / total * 100
+    )
+
+    problems = [
+        name
+        for name, success in checks.items()
+        if not success
+    ]
+
+    return {
+
+        "score": score,
+
+        "checks": checks,
+
+        "missing": problems,
+
+        "passed": score == 100,
+
+        "warning": (
+            "Bu yalnızca kaynak kod kontrolüdür. "
+            "Gerçek oynanış testi değildir."
+        )
+    }
+    def turkish_review(text, model=DEFAULT_MODEL):
+
+    prompt = f"""
+Aşağıdaki metni dikkatlice incele.
+
+GÖREVİN:
+
+1. Gereksiz İngilizce açıklamaları Türkçeye çevir.
+
+2. Kullanıcının istediği anlamı koru.
+
+3. Programlama kodlarını değiştirme.
+
+4. Kod içindeki değişken isimlerini değiştirme.
+
+5. HTML, CSS ve JavaScript sözdizimini değiştirme.
+
+6. Dosya isimlerini ve bağlantıları koru.
+
+7. Teknik terimlerin uygun Türkçe karşılıklarını kullan.
+
+8. Anlaşılır ve doğal Türkçe yaz.
+
+9. Yeni özellik uydurma.
+
+10. Yalnızca düzeltilmiş metni döndür.
+
+METİN:
+
+{text}
+"""
+
+    return ask_ollama(
+        model,
+        (
+            "Sen uzman bir Türkçe metin editörüsün. "
+            "Kod bloklarını kesinlikle değiştirme."
+        ),
+        prompt,
+        max_tokens=120000
+    )
 
 
 if __name__ == "__main__":
