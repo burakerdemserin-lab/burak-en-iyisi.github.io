@@ -532,6 +532,12 @@ def run_agent(
     task_type,
     shared_board,
     revision
+    answer = ask_ollama(
+    agent.model,
+    system_message,
+    user_message,
+    max_tokens=3500
+)
 ):
 
     # Her ajanın hafızası ayrı tutulur.
