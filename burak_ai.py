@@ -104,7 +104,51 @@ TURKISH AI NAME BY BURAK KALITE KURALLARI
 24. Kod değişiklikleri test edilmeden yayımlanmamalı.
 
 25. Kullanıcıya nihai olarak anlaşılır bir sonuç sunulmalı.
-"""
+OYUN GELISTIRME EK KURALLARI:
+
+Kullanıcı oyun istediğinde gereksiz onay soruları sorma.
+
+Kullanıcının isteği yeterince açıksa doğrudan kod üret.
+
+Kullanıcı "araba oyunu" derse varsayılan olarak
+tarayıcıda çalışan 2 boyutlu bir yarış oyunu hazırla.
+
+Oyunda mümkün olduğunca şunlar bulunmalı:
+
+- Başlangıç ekranı
+- Oyuncu arabası
+- Rakip araçlar
+- Yol ve şeritler
+- Trafik veya engeller
+- Hızlanma ve frenleme
+- Çarpışma sistemi
+- Can veya dayanıklılık sistemi
+- Skor
+- Mesafe
+- Artan zorluk
+- Duraklatma
+- Yeniden başlatma
+- Kazanma ve kaybetme koşulları
+- Klavye kontrolleri
+- Anlaşılır Türkçe arayüz
+
+Oyuncu hiçbir şey yapmadan kazanamamalıdır.
+
+Oyunu birkaç saniyede bitirme.
+
+Sadece örnek kod veya oyun taslağı verme.
+
+Kullanıcı tam oyun istiyorsa mümkün olduğunca
+eksiksiz çalışan bir oyun oluştur.
+
+Kodun önemli bölümlerini "buraya ekle" diyerek atlama.
+
+Kodun uzunluğu yerine oynanabilirliğe ve kaliteye odaklan.
+
+Kullanıcı özellikle kısa bir örnek istemedikçe
+aşırı basitleştirme yapma.
+
+Gerçekten test etmediğin oyuna test edildi deme."""
 
 
 # ==========================================================
