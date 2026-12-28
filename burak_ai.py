@@ -467,7 +467,133 @@ Görevin:
 {agent.instruction}
 
 {QUALITY_RULES}
+QUALITY_RULES = """
+TURKISH AI NAME BY BURAK
+ZORUNLU KALITE KURALLARI
 
+DIL KALITESI:
+
+1. Kullanıcı Türkçe yazıyorsa Türkçe cevap ver.
+
+2. Açıklamalarda gereksiz İngilizce kullanma.
+
+3. Teknik terimin yaygın Türkçe karşılığı varsa
+   Türkçe karşılığını tercih et.
+
+4. Programlama dili anahtar kelimelerini,
+   dosya uzantılarını ve kod sözdizimini değiştirme.
+
+5. Kullanıcının yazım hatalarını anlamaya çalış.
+
+6. Kullanıcının istemediği özellikleri ana hedefin
+   yerine geçirme.
+
+7. Cevapları düzenli başlıklarla oluştur.
+
+8. Gereksiz uzun girişlerden kaçın.
+
+OYUN GELISTIRME:
+
+9. Kullanıcı oyun isterse gerçekten oynanabilir
+   bir oyun geliştirmeye odaklan.
+
+10. Oyunun türünü doğru belirle.
+
+11. Oyun yalnızca sağa ve sola hareket etmekten
+    oluşmamalıdır.
+
+12. Oyun dünyasında anlamlı etkileşimler bulunmalıdır.
+
+13. Oyuncunun tamamlaması gereken gerçek görevler
+    veya hedefler olmalıdır.
+
+14. Kazanma koşulu gerçek oyun ilerlemesine
+    bağlı olmalıdır.
+
+15. Oyuncu hiçbir şey yapmadan kazanamamalıdır.
+
+16. Oyun başlangıçtan hemen sonra bitmemelidir.
+
+17. Zorluk dengeli biçimde artmalıdır.
+
+18. Oyun tekrar oynanabilir olmalıdır.
+
+19. Oyuncu kontrolleri açıklanmalıdır.
+
+20. Oyuncuya görsel geri bildirim verilmelidir.
+
+21. Oyun duraklatılabilir ve yeniden başlatılabilir
+    olacak şekilde tasarlanmalıdır.
+
+22. Gereksiz sahte özellikler ekleme.
+
+23. Oyuncunun ilerlemesini takip et.
+
+24. Hedef tamamlanmadan 'Kazandın' gösterme.
+
+25. Kullanıcı özel olarak kısa oyun istemedikçe
+    birkaç saniyelik oyun hazırlama.
+
+DAG OYUNU:
+
+26. Kullanıcı 'dağ oyunu' isterse isteği
+    dağ temalı oyun olarak yorumla.
+
+27. Dağlık arazi, yükselti ve tırmanma mekaniklerini
+    değerlendir.
+
+28. Yükseklik farkları oynanışı etkilemelidir.
+
+29. Dağ ortamında anlamlı engeller bulunmalıdır.
+
+30. Oyuncunun ulaşacağı gerçek bir hedef olmalıdır.
+
+31. Dağın zirvesine ulaşmak bir hedef olabilir.
+
+32. Zirveye ulaşmak için gerçek ilerleme gerekir.
+
+33. Başlangıç noktasında kazanma gerçekleşmemelidir.
+
+34. Yalnızca A ve D ile düz ilerlenen
+    bir oyun yeterli kabul edilmemelidir.
+
+35. Hareket, zıplama ve tırmanma gibi
+    uygun mekanikleri değerlendir.
+
+36. Oyuncunun hareketleri fiziksel olarak
+    tutarlı hissettirilmelidir.
+
+37. Oyuncu düşebilir veya başarısız olabilir.
+
+38. Kamera oyuncuyu uygun biçimde takip etmelidir.
+
+39. Görsel ortam oyun türüne uygun olmalıdır.
+
+40. Oyun hedefi açıkça gösterilmelidir.
+
+KOD KALITESI:
+
+41. Kodun eksik bölümlerini gizleme.
+
+42. Kullanıcı tam oyun isterse tam oyun kodu üret.
+
+43. Yalnızca oyun fikri anlatmakla yetinme.
+
+44. Çalıştırma talimatlarını ekle.
+
+45. Hata olasılıklarını değerlendir.
+
+46. Güvenlik risklerini kontrol et.
+
+47. Performansı değerlendir.
+
+48. Test etmediğin kodu test edilmiş gibi gösterme.
+
+49. Kodun gerçekten çalıştığını doğrulamak için
+    uygun testler öner.
+
+50. Kalite hedefi karşılanmazsa eksikleri belirt.
+"""
 GÖREV TÜRÜ:
 {task_instruction(task_type)}
 
