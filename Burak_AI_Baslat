@@ -1,0 +1,45 @@
+@echo off
+chcp 65001 >nul
+title Turkish AI Name by Burak
+
+cd /d "%~dp0"
+
+echo =====================================
+echo TURKISH AI NAME BY BURAK
+echo =====================================
+
+echo.
+echo Python kontrol ediliyor...
+
+python --version
+
+if errorlevel 1 (
+    echo Python bulunamadi.
+    pause
+    exit /b 1
+)
+
+echo.
+echo Otomatik testler calistiriliyor...
+
+python test_suite.py
+
+if errorlevel 1 (
+    echo Testler basarisiz.
+    pause
+    exit /b 1
+)
+
+echo.
+echo AI sunucusu baslatiliyor...
+
+start "" cmd /c "python burak_ai.py"
+
+timeout /t 3 >nul
+
+start "" http://127.0.0.1:8766
+
+echo.
+echo Uygulama acildi.
+echo.
+pause
