@@ -532,7 +532,7 @@ function detect(text) {
 // GUVENLI AI BAGLANTISI
 // ======================================
 
-function endpoint() {
+function endpoint() {      const input = document.getElementById("api");      const raw = input         ? input.value.trim()         : "";      if (!raw) {         return null;     }      let url;      try {         url = new URL(raw);     } catch {         return null;     }      if (url.protocol !== "https:") {         return null;     }      if (         url.username ||         url.password ||         url.search ||         url.hash ||         url.pathname !== "/"     ) {         return null;     }      return url.origin; } {
 
     const raw = $("api").value.trim();
 
