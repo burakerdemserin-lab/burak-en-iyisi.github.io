@@ -1,737 +1,3 @@
-import os
-import re
-import sys
-import json
-import uuid
-import threading
-import urllib.request
-
-from pathlib import Path
-from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-
-
-# ============================================================
-# TURKISH AI NAME BY BURAK
-# GUVENLIK + OYUN + DIL + AJAN SISTEMI
-# ============================================================
-
-APP_NAME = "Turkish AI Name by Burak"
-
-HOST = "127.0.0.1"
-PORT = 8765
-
-OLLAMA_URL = "http://127.0.0.1:11434/api/chat"
-
-DEFAULT_MODEL = os.getenv(
-    "BURAK_MODEL",
-    "qwen3:4b"
-)
-
-DATA_DIR = Path.home() / "BurakAI"
-GAMES_DIR = DATA_DIR / "games"
-REPORTS_DIR = DATA_DIR / "reports"
-
-for folder in (DATA_DIR, GAMES_DIR, REPORTS_DIR):
-    folder.mkdir(parents=True, exist_ok=True)
-
-RUN_LOCK = threading.Lock()
-
-QUALITY_TARGET = 95
-MAX_INPUT_LENGTH = 12000
-MAX_GAME_ATTEMPTS = 2
-
-
-# ============================================================
-# LANGUAGES
-# ============================================================
-
-SUPPORTED_LANGUAGES = {
-    "tr": "Türkçe",
-    "en": "English",
-    "de": "Deutsch",
-    "fr": "Français",
-    "es": "Español",
-    "it": "Italiano",
-    "pt": "Português",
-    "ar": "العربية",
-    "ru": "Русский",
-    "ja": "日本語",
-    "ko": "한국어",
-    "zh": "中文"
-}
-
-
-# ============================================================
-# QUALITY RULES
-# ============================================================
-
-QUALITY_RULES = """
-TURKISH AI NAME BY BURAK KALITE KURALLARI
-
-1. Kullanici Turkce yaziyorsa Turkce cevap ver.
-2. Gereksiz Ingilizce aciklamalar kullanma.
-3. Kod anahtar kelimelerini degistirme.
-4. Yazim hatalarini anlamaya calis.
-5. Gereksiz soru sorma.
-6. "Istersen yapabilirim" diyerek gorevi erteleme.
-7. Kod istendiginde gercek kod uret.
-8. Eksik bolumleri gizleme.
-9. Test edilmemis kodu test edilmis gibi gosterme.
-10. Guvenlik ve performansi degerlendir.
-11. Kullanici oyun isterse oyun gelistir.
-12. Oyuncu hicbir sey yapmadan kazanamamali.
-13. Oyun birkac saniyede otomatik bitmemeli.
-14. Anlamli kazanma ve kaybetme kosullari olmali.
-15. Yeniden baslatma olmali.
-16. Turkce arayuz kullan.
-17. Araba oyununda trafik, hiz, carpisma ve skor olmali.
-18. Dag oyununda yukselti, ziplama, engel ve hedef olmali.
-19. Kullanici tam oyun istiyorsa taslak verme.
-20. Uretilmeyen dosyayi uretilmis gibi gosterme.
-21. Kodun guvenligini ve hata ihtimallerini incele.
-22. Aciklamalari duzenli basliklarla sun.
-23. Kullaniciya dosyayi nasil acacagini anlat.
-24. Gereksiz Ingilizce kelimeleri azalt.
-25. Gercek test yapilmadiysa bunu belirt.
-"""
-
-
-# ============================================================
-# AGENTS
-# ============================================================
-
-@dataclass
-class Agent:
-    number: int
-    name: str
-    department: str
-    instruction: str
-    model: str
-    memory: list = field(default_factory=list)
-
-
-AGENT_CONFIG = [
-    ("CEO AI", "Yönetim",
-     "Projeyi yönet ve hedefleri belirle."),
-
-    ("Planlama AI", "Planlama",
-     "Görevi ve kabul kriterlerini belirle."),
-
-    ("Yazılım AI", "Kodlama",
-     "Kod mimarisini değerlendir."),
-
-    ("Oyun AI", "Oyun",
-     "Oynanış, skor, kontroller ve hedefleri değerlendir."),
-
-    ("Tasarım AI", "Tasarım",
-     "Arayüz ve kullanıcı deneyimini değerlendir."),
-
-    ("Video AI", "Video",
-     "Video üretim gereksinimlerini belirle."),
-
-    ("Görsel AI", "Görsel",
-     "Görsel üretim gereksinimlerini belirle."),
-
-    ("Test AI", "Test",
-     "Test senaryolarını belirle."),
-
-    ("Güvenlik AI", "Güvenlik",
-     "Güvenlik risklerini belirle."),
-
-    ("Performans AI", "Performans",
-     "Hız ve bellek kullanımını değerlendir."),
-
-    ("Hata AI", "Hata",
-     "Olası hataları belirle."),
-
-    ("Türkçe AI", "Dil",
-     "Türkçe anlatımı denetle."),
-
-    ("Eleştirmen AI", "İnceleme",
-     "Eksikleri ve çelişkileri eleştir."),
-
-    ("Kalite AI", "Kalite",
-     "Son kalite değerlendirmesini yap.")
-]
-
-
-def create_agents():
-
-    agents = []
-
-    for number, item in enumerate(AGENT_CONFIG, 1):
-
-        name, department, instruction = item
-
-        model = os.getenv(
-            f"BURAK_AGENT_{number}_MODEL",
-            DEFAULT_MODEL
-        )
-
-        agents.append(
-            Agent(
-                number,
-                name,
-                department,
-                instruction,
-                model
-            )
-        )
-
-    return agents
-
-
-ALL_AGENTS = create_agents()
-
-
-def select_agents(count):
-
-    if count not in (7, 10, 14):
-        raise ValueError("Ajan sayısı 7, 10 veya 14 olmalıdır.")
-
-    selected = (
-        ALL_AGENTS
-        if count == 14
-        else ALL_AGENTS[:count - 1] + [ALL_AGENTS[-1]]
-    )
-
-    return [
-        Agent(
-            a.number,
-            a.name,
-            a.department,
-            a.instruction,
-            a.model
-        )
-        for a in selected
-    ]
-
-
-# ============================================================
-# OLLAMA
-# ============================================================
-
-def ask_model(model, system, prompt, max_tokens=1200):
-
-    payload = {
-        "model": model,
-        "stream": False,
-        "messages": [
-            {"role": "system", "content": system},
-            {"role": "user", "content": prompt}
-        ],
-        "options": {
-            "temperature": 0.25,
-            "num_predict": max_tokens
-        }
-    }
-
-    request = urllib.request.Request(
-        OLLAMA_URL,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
-        method="POST"
-    )
-
-    with urllib.request.urlopen(
-        request,
-        timeout=300
-    ) as response:
-
-        result = json.loads(
-            response.read().decode("utf-8")
-        )
-
-    answer = result.get(
-        "message", {}
-    ).get(
-        "content", ""
-    ).strip()
-
-    if not answer:
-        raise RuntimeError("Model boş yanıt verdi.")
-
-    return answer
-
-
-# ============================================================
-# TASK DETECTION
-# ============================================================
-
-def detect_task(text):
-
-    value = text.casefold()
-
-    if any(word in value for word in [
-        "oyun", "oyunu", "game", "yarış",
-        "araba oyunu", "dağ oyunu", "dag oyunu"
-    ]):
-        return "game"
-
-    if any(word in value for word in [
-        "kod", "python", "html", "javascript",
-        "program", "uygulama"
-    ]):
-        return "code"
-
-    if "video" in value or "film" in value:
-        return "video"
-
-    if "görsel" in value or "resim" in value:
-        return "image"
-
-    return "general"
-
-
-def game_type(text):
-
-    value = text.casefold()
-
-    if any(word in value for word in [
-        "araba", "yarış", "yaris", "trafik"
-    ]):
-        return "car"
-
-    if any(word in value for word in [
-        "dağ", "dag", "tırman", "tirman", "zirve"
-    ]):
-        return "mountain"
-
-    return "other"
-
-
-# ============================================================
-# AGENT WORK
-# ============================================================
-
-def run_agent(agent, task, board, language):
-
-    previous = "\n\n".join(
-        f"{item['agent']}:\n{item['answer']}"
-        for item in board[-4:]
-    )
-
-    language_name = SUPPORTED_LANGUAGES[language]
-
-    system = f"""
-Sen {APP_NAME} şirketinde bağımsız bir AI çalışansın.
-
-Adın: {agent.name}
-Departmanın: {agent.department}
-
-Görevin:
-{agent.instruction}
-
-{QUALITY_RULES}
-
-Yanıt dili: {language_name}
-
-Kendi değerlendirmeni yap.
-Diğer ajanların eksiklerini belirt.
-Gereksiz soru sorma.
-"""
-
-    prompt = f"""
-KULLANICI GÖREVİ:
-{task}
-
-ÖNCEKİ ÇALIŞMALAR:
-{previous[-7000:]}
-
-Kendi departmanın açısından:
-1. Somut öneriler
-2. Olası hatalar
-3. Kalite iyileştirmeleri
-
-Kısa ama yararlı cevap ver.
-"""
-
-    answer = ask_model(
-        agent.model,
-        system,
-        prompt,
-        max_tokens=450
-    )
-
-    record = {
-        "agent": agent.name,
-        "department": agent.department,
-        "model": agent.model,
-        "answer": answer
-    }
-
-    agent.memory.append(record)
-
-    return record
-
-
-# ============================================================
-# GAME GENERATION
-# ============================================================
-
-def game_requirements(task):
-
-    common = """
-TEK TAM HTML DOSYASI ÜRET.
-
-HTML, CSS ve JavaScript tek dosyada olsun.
-
-Başlangıç ekranı, oyun döngüsü, klavye kontrolleri,
-skor, gerçek hedef, kazanma ve kaybetme koşulları,
-yeniden başlatma bulunmalı.
-
-Oyuncu hiçbir şey yapmadan kazanamamalı.
-
-Oyun birkaç saniyede bitmemeli.
-
-Arayüz Türkçe olmalı.
-
-Kodda eksik yer bırakma.
-
-Yalnızca HTML kodu döndür.
-"""
-
-    kind = game_type(task)
-
-    if kind == "car":
-
-        return common + """
-ARABA OYUNU:
-Oyuncu arabası, yol, şeritler, trafik,
-hızlanma, fren, çarpışma, skor, mesafe,
-artan zorluk ve yeniden başlatma bulunmalı.
-"""
-
-    if kind == "mountain":
-
-        return common + """
-DAĞ OYUNU:
-Dağlık arazi, yükselti, yer çekimi,
-zıplama, engeller, kamera takibi,
-zirve hedefi ve yeniden başlatma bulunmalı.
-"""
-
-    return common
-
-
-def extract_html(text):
-
-    match = re.search(
-        r"<!doctype html>[\s\S]*?</html>",
-        text,
-        flags=re.IGNORECASE
-    )
-
-    return match.group(0) if match else ""
-
-
-def check_game(code, kind):
-
-    lower = code.casefold()
-
-    checks = {
-        "HTML": "<!doctype html>" in lower,
-        "HTML sonu": "</html>" in lower,
-        "JavaScript": "<script" in lower,
-        "Oyun döngüsü": (
-            "requestanimationframe" in lower
-            or "setinterval" in lower
-        ),
-        "Kontroller": "keydown" in lower,
-        "Yeniden başlatma": any(
-            x in lower
-            for x in ["restart", "reset", "yeniden"]
-        ),
-        "Hedef": any(
-            x in lower
-            for x in ["goal", "finish", "hedef", "zirve", "win", "kazan"]
-        )
-    }
-
-    if kind == "car":
-        checks["Çarpışma"] = any(
-            x in lower
-            for x in ["collision", "carpis", "çarp"]
-        )
-
-    if kind == "mountain":
-        checks["Yer çekimi"] = any(
-            x in lower
-            for x in ["gravity", "yercekimi", "yer_cekimi"]
-        )
-
-        checks["Zıplama"] = any(
-            x in lower
-            for x in ["jump", "zipla", "zıpla"]
-        )
-
-    return {
-        "checks": checks,
-        "passed": all(checks.values()),
-        "missing": [
-            name
-            for name, success in checks.items()
-            if not success
-        ]
-    }
-
-
-def generate_game(task, board):
-
-    opinions = "\n\n".join(
-        f"{item['agent']}:\n{item['answer']}"
-        for item in board
-    )
-
-    kind = game_type(task)
-
-    attempts = []
-
-    feedback = ""
-
-    for attempt in range(1, MAX_GAME_ATTEMPTS + 1):
-
-        prompt = f"""
-KULLANICI:
-{task}
-
-UZMAN GÖRÜŞLERİ:
-{opinions[-9000:]}
-
-GEREKSİNİMLER:
-{game_requirements(task)}
-
-ÖNCEKİ EKSİKLER:
-{feedback}
-
-ŞİMDİ EKSİKSİZ HTML OYUN KODUNU ÜRET.
-
-Gereksiz soru sorma.
-Kod dışında açıklama yazma.
-<!DOCTYPE html> ile başla.
-</html> ile bitir.
-"""
-
-        raw = ask_model(
-            DEFAULT_MODEL,
-            "Sen deneyimli bir HTML5 oyun geliştiricisisin.",
-            prompt,
-            max_tokens=6500
-        )
-
-        html = extract_html(raw)
-
-        result = check_game(html, kind)
-
-        attempts.append({
-            "attempt": attempt,
-            "check": result
-        })
-
-        if html and result["passed"]:
-
-            return {
-                "created": True,
-                "html": html,
-                "check": result,
-                "attempts": attempts
-            }
-
-        feedback = ", ".join(result["missing"])
-
-    return {
-        "created": False,
-        "error": "Oyun temel kontrollerden geçemedi.",
-        "attempts": attempts
-    }
-
-
-# ============================================================
-# EXPLANATION
-# ============================================================
-
-def explain_result(task, report, language):
-
-    language_name = SUPPORTED_LANGUAGES[language]
-
-    game = report.get("game", {})
-
-    status = (
-        "Oyun HTML dosyası oluşturuldu."
-        if game.get("created")
-        else "Oyun HTML dosyası oluşturulmadı."
-    )
-
-    prompt = f"""
-KULLANICI GÖREVİ:
-{task}
-
-SONUÇ:
-{status}
-
-AJAN SAYISI:
-{report['agent_count']}
-
-HATALAR:
-{json.dumps(report['errors'], ensure_ascii=False)}
-
-Yanıtı {language_name} dilinde yaz.
-
-Bir yardım asistanı gibi doğal ve düzenli açıkla.
-
-Başlıklar:
-
-## Sonuç
-## Yapılanlar
-## Kalite ve test durumu
-## Nasıl kullanılır
-## Eksikler
-
-Gereksiz İngilizce kullanma.
-Test edilmemiş özellikleri test edilmiş gösterme.
-Olmayan bağlantılar uydurma.
-Gereksiz soru sorma.
-"""
-
-    return ask_model(
-        DEFAULT_MODEL,
-        f"Yalnızca {language_name} dilinde açıklama yaz.",
-        prompt,
-        max_tokens=1400
-    )
-
-
-# ============================================================
-# FILE SAVE
-# ============================================================
-
-def save_json(path, data):
-
-    path.write_text(
-        json.dumps(
-            data,
-            ensure_ascii=False,
-            indent=2
-        ),
-        encoding="utf-8"
-    )
-
-
-# ============================================================
-# COMPANY
-# ============================================================
-
-def run_company(task, count=14, language="tr"):
-
-    if not isinstance(task, str):
-        raise ValueError("Görev metin olmalıdır.")
-
-    task = task.strip()
-
-    if not task:
-        raise ValueError("Görev boş olamaz.")
-
-    if len(task) > MAX_INPUT_LENGTH:
-        raise ValueError("Görev çok uzun.")
-
-    if language not in SUPPORTED_LANGUAGES:
-        language = "tr"
-
-    agents = select_agents(count)
-
-    task_id = uuid.uuid4().hex[:12]
-
-    board = []
-    errors = []
-
-    for agent in agents:
-
-        try:
-            board.append(
-                run_agent(agent, task, board, language)
-            )
-
-        except Exception as error:
-            errors.append({
-                "agent": agent.name,
-                "error": str(error)
-            })
-
-    task_type = detect_task(task)
-
-    report = {
-        "project": APP_NAME,
-        "task_id": task_id,
-        "created_at": datetime.now(
-            timezone.utc
-        ).isoformat(),
-        "task": task,
-        "task_type": task_type,
-        "agent_count": len(agents),
-        "distinct_models": len(
-            set(a.model for a in agents)
-        ),
-        "agents": board,
-        "errors": errors,
-        "quality_target": QUALITY_TARGET,
-        "real_game_tested": False
-    }
-
-    if task_type == "game":
-
-        game = generate_game(task, board)
-
-        if game.get("created"):
-
-            filename = f"game_{task_id}.html"
-
-            path = GAMES_DIR / filename
-
-            path.write_text(
-                game["html"],
-                encoding="utf-8"
-            )
-
-            report["game"] = {
-                "created": True,
-                "filename": filename,
-                "url": f"/games/{filename}",
-                "check": game["check"],
-                "attempts": game["attempts"]
-            }
-
-        else:
-            report["game"] = game
-
-    try:
-
-        report["explanation"] = explain_result(
-            task,
-            report,
-            language
-        )
-
-    except Exception:
-
-        report["explanation"] = (
-            "Sonuç açıklaması oluşturulamadı."
-        )
-
-    save_json(
-        REPORTS_DIR / f"report_{task_id}.json",
-        report
-    )
-
-    return report
-
-
-# ============================================================
-# WEB INTERFACE
-# ============================================================
-
-HTML_PAGE = r"""
 <!DOCTYPE html>
 <html lang="tr">
 
@@ -742,523 +8,401 @@ HTML_PAGE = r"""
 <title>Turkish AI Name by Burak</title>
 
 <style>
-*{box-sizing:border-box}
-body{
- margin:0;
- background:#faf8f3;
- color:#202124;
- font:16px/1.6 system-ui,Arial,sans-serif
+* {
+    box-sizing: border-box;
 }
-header{
- background:white;
- padding:20px;
- border-bottom:1px solid #e5e0d8
+
+body {
+    margin: 0;
+    background: #f5f6fa;
+    color: #202124;
+    font-family: Arial, sans-serif;
 }
-main{
- max-width:1000px;
- margin:auto;
- padding:20px
+
+header {
+    background: white;
+    padding: 25px;
+    text-align: center;
+    border-bottom: 1px solid #ddd;
 }
-h1{margin:0;font-size:24px}
-.card{
- background:white;
- padding:22px;
- margin:18px 0;
- border:1px solid #e5e0d8;
- border-radius:17px
+
+.flag {
+    font-size: 65px;
 }
-.hero{text-align:center;padding:30px}
-.flag{font-size:75px}
-.muted{color:#646b74}
-textarea{
- width:100%;
- min-height:140px;
- border:1px solid #ccc;
- border-radius:12px;
- padding:14px;
- font:inherit;
- resize:vertical
+
+main {
+    max-width: 1000px;
+    margin: auto;
+    padding: 20px;
 }
-select{
- padding:11px;
- border:1px solid #ccc;
- border-radius:10px
+
+.card {
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 16px;
+    padding: 22px;
+    margin-bottom: 20px;
 }
-button{
- background:#202124;
- color:white;
- border:0;
- border-radius:10px;
- padding:12px 17px;
- cursor:pointer
+
+textarea {
+    width: 100%;
+    min-height: 150px;
+    padding: 15px;
+    border: 1px solid #ccc;
+    border-radius: 12px;
+    font-size: 16px;
+    resize: vertical;
 }
-button:disabled{opacity:.5}
-.row{
- display:flex;
- flex-wrap:wrap;
- gap:10px;
- align-items:center;
- margin-top:14px
+
+select, input {
+    padding: 12px;
+    border: 1px solid #ccc;
+    border-radius: 10px;
 }
-.agent{
- padding:16px;
- margin:12px 0;
- border:1px solid #ddd;
- border-radius:12px;
- background:#fafafa
+
+button {
+    padding: 13px 20px;
+    background: #202124;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
 }
-.agent pre{
- white-space:pre-wrap;
- overflow-wrap:anywhere;
- font:inherit
+
+button:hover {
+    background: #444;
 }
-#status{font-weight:600}
-#explanation{
- white-space:pre-wrap;
- line-height:1.8
+
+button:disabled {
+    opacity: .5;
 }
-a{color:#1659a8}
+
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    margin-top: 15px;
+}
+
+#answer {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: 1.7;
+}
+
+.agent {
+    border: 1px solid #ddd;
+    border-radius: 12px;
+    padding: 15px;
+    margin: 12px 0;
+}
+
+.agent p {
+    white-space: pre-wrap;
+}
+
+.status {
+    padding: 12px;
+    border-radius: 10px;
+    background: #eef2ff;
+}
+
+a {
+    color: #1356c5;
+}
 </style>
 </head>
 
 <body>
 
 <header>
-<h1>🇹🇷 Turkish AI Name by Burak</h1>
-<div class="muted">14 Ajanlı AI Yazılım Şirketi</div>
+    <div class="flag">🇹🇷</div>
+
+    <h1>Turkish AI Name by Burak</h1>
+
+    <p>Çok dilli yapay zekâ ve oyun geliştirme merkezi</p>
 </header>
 
 <main>
 
-<section class="hero">
-<div class="flag">🇹🇷</div>
-<h2>Merhaba Burak!</h2>
-<p>Bugün hangi oyunu veya yazılımı geliştirelim?</p>
-</section>
-
 <section class="card">
 
-<h2>🏢 Yeni Proje</h2>
+    <h2>🤖 Yapay zekâ</h2>
 
-<textarea id="task"
-placeholder="Bana kaliteli bir araba yarışı oyunu yap. Trafik, çarpışma, hız, skor, mesafe ve yeniden başlatma olsun."></textarea>
+    <p id="connection" class="status">
+        Sunucu kontrol edilmedi.
+    </p>
 
-<div class="row">
+    <div class="row">
+        <label for="language">🌍 Dil</label>
 
-<label for="count">Ajan:</label>
+        <select id="language">
+            <option value="auto">Otomatik algıla</option>
+            <option value="tr">Türkçe</option>
+            <option value="en">English</option>
+            <option value="de">Deutsch</option>
+            <option value="fr">Français</option>
+            <option value="es">Español</option>
+            <option value="it">Italiano</option>
+            <option value="pt">Português</option>
+            <option value="ru">Русский</option>
+            <option value="ar">العربية</option>
+            <option value="ja">日本語</option>
+            <option value="ko">한국어</option>
+            <option value="zh">中文</option>
+        </select>
 
-<select id="count">
-<option value="14">👑 14 Ajan</option>
-<option value="10">🧠 10 Ajan</option>
-<option value="7">⚡ 7 Ajan</option>
-</select>
+        <label for="agents">Uzman sayısı</label>
 
-<label for="language">🌍 Dil:</label>
+        <select id="agents">
+            <option value="7">7 uzman</option>
+            <option value="10">10 uzman</option>
+            <option value="14">14 uzman</option>
+        </select>
+    </div>
 
-<select id="language">
-<option value="tr" selected>Türkçe</option>
-<option value="en">English</option>
-<option value="de">Deutsch</option>
-<option value="fr">Français</option>
-<option value="es">Español</option>
-<option value="it">Italiano</option>
-<option value="pt">Português</option>
-<option value="ar">العربية</option>
-<option value="ru">Русский</option>
-<option value="ja">日本語</option>
-<option value="ko">한국어</option>
-<option value="zh">中文</option>
-</select>
+    <p>Ne yapmak istiyorsun?</p>
 
-<button id="start">Projeyi Başlat</button>
+    <textarea
+        id="task"
+        placeholder="Örneğin: Bana kaliteli bir platform oyunu yap."
+    ></textarea>
 
-</div>
-
-<p id="status" role="status"></p>
-
-</section>
-
-<section class="card">
-
-<h2>💬 Sonuç Açıklaması</h2>
-<div id="explanation">
-Henüz sonuç oluşturulmadı.
-</div>
+    <div class="row">
+        <button id="send">🚀 Gönder</button>
+        <button id="diagnostics">🔍 Bağlantıları test et</button>
+    </div>
 
 </section>
 
 <section class="card">
-
-<h2>🎮 Üretilen Oyun</h2>
-
-<div id="gameResult">
-Henüz oyun üretilmedi.
-</div>
-
+    <h2>💬 Sonuç</h2>
+    <div id="answer">Henüz bir görev gönderilmedi.</div>
 </section>
 
 <section class="card">
+    <h2>🎮 Üretilen oyun</h2>
+    <div id="game">Henüz oyun üretilmedi.</div>
+</section>
 
-<h2>🤖 Ajan Raporları</h2>
-
-<div id="agentResults"></div>
-
+<section class="card">
+    <h2>🏢 Uzmanlar</h2>
+    <div id="agentResults"></div>
 </section>
 
 </main>
 
 <script>
+"use strict";
 
 const $ = id => document.getElementById(id);
 
-function addText(parent, tag, text){
+const API = location.hostname === "127.0.0.1"
+    || location.hostname === "localhost"
+    ? "http://127.0.0.1:8766"
+    : "";
 
- const element = document.createElement(tag);
- element.textContent = text;
- parent.appendChild(element);
-
- return element;
+function getHeaders() {
+    return {
+        "Content-Type": "application/json"
+    };
 }
 
-$("start").onclick = async () => {
+function showText(id, text) {
+    $(id).textContent = text;
+}
 
- const task = $("task").value.trim();
+async function checkConnection() {
+    if (!API) {
+        showText(
+            "connection",
+            "Çevrimiçi AI sunucusu yapılandırılmadı."
+        );
+        return;
+    }
 
- if(!task){
-  $("status").textContent = "Önce görev yaz.";
-  return;
- }
+    try {
+        const response = await fetch(
+            API + "/api/health"
+        );
 
- $("start").disabled = true;
+        if (!response.ok) {
+            throw new Error("Sunucu yanıt vermedi.");
+        }
 
- $("status").textContent =
-  "AI çalışanları projeyi değerlendiriyor...";
+        const result = await response.json();
 
- $("gameResult").replaceChildren();
- $("agentResults").replaceChildren();
- $("explanation").textContent = "";
+        showText(
+            "connection",
+            result.ok
+                ? "✅ Yerel sunucu çalışıyor."
+                : "❌ Sunucu hatası."
+        );
 
- try{
+    } catch (error) {
+        showText(
+            "connection",
+            "❌ Sunucuya bağlanılamadı."
+        );
+    }
+}
 
-  const response = await fetch("/api/run",{
-   method:"POST",
-   headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({
-    task,
-    agent_count:Number($("count").value),
-    language:$("language").value
-   })
-  });
+async function runDiagnostics() {
+    if (!API) {
+        showText(
+            "answer",
+            "Önce güvenli AI sunucusu bağlanmalı."
+        );
+        return;
+    }
 
-  const data = await response.json();
+    showText(
+        "answer",
+        "Bağlantılar kontrol ediliyor..."
+    );
 
-  if(!response.ok){
-   throw new Error(data.error || "Sunucu hatası");
-  }
+    try {
+        const response = await fetch(
+            API + "/api/diagnostics"
+        );
 
-  $("explanation").textContent =
-   data.explanation || "Açıklama oluşturulamadı.";
+        const data = await response.json();
 
-  if(data.game && data.game.created){
+        showText(
+            "answer",
+            JSON.stringify(data, null, 2)
+        );
 
-   addText(
-    $("gameResult"),
-    "p",
-    "Oyun dosyası oluşturuldu."
-   );
+    } catch (error) {
+        showText(
+            "answer",
+            "Bağlantı testi başarısız: " + error.message
+        );
+    }
+}
 
-   const link = document.createElement("a");
+async function sendTask() {
+    const task = $("task").value.trim();
 
-   link.href = data.game.url;
-   link.textContent = "🎮 Oyunu Aç";
-   link.target = "_blank";
-   link.rel = "noopener";
+    if (!task) {
+        showText(
+            "answer",
+            "Lütfen bir görev yaz."
+        );
+        return;
+    }
 
-   $("gameResult").appendChild(link);
+    if (!API) {
+        showText(
+            "answer",
+            "AI sunucusu bağlı değil. Yerel uygulamayı aç."
+        );
+        return;
+    }
 
-   addText(
-    $("gameResult"),
-    "p",
-    "Bu oyun otomatik oynanış testinden geçmedi."
-   );
+    $("send").disabled = true;
 
-  }else{
+    showText(
+        "answer",
+        "Görev işleniyor..."
+    );
 
-   addText(
-    $("gameResult"),
-    "p",
-    data.game?.error || "Bu görev oyun olarak algılanmadı."
-   );
-  }
+    $("agentResults").replaceChildren();
 
-  for(const agent of data.agents){
+    try {
+        const payload = {
+            task: task,
+            count: Number($("agents").value),
+            language: $("language").value,
+            browser_language: navigator.language || "tr"
+        };
 
-   const card = document.createElement("div");
-   card.className = "agent";
+        const response = await fetch(
+            API + "/api/run",
+            {
+                method: "POST",
+                headers: getHeaders(),
+                body: JSON.stringify(payload)
+            }
+        );
 
-   addText(card,"h3",agent.agent);
+        const result = await response.json();
 
-   addText(
-    card,
-    "small",
-    agent.department + " | " + agent.model
-   );
+        if (!response.ok) {
+            throw new Error(
+                result.error || "Sunucu hatası."
+            );
+        }
 
-   addText(card,"pre",agent.answer);
+        $("task").value = "";
 
-   $("agentResults").appendChild(card);
-  }
+        showText(
+            "answer",
+            result.answer ||
+            "Görev değerlendirildi."
+        );
 
-  $("status").textContent = "İşlem tamamlandı.";
+        if (result.game) {
+            if (result.game.created) {
+                const link = document.createElement("a");
 
- }catch(error){
+                link.href = API + "/games/" +
+                    result.game.filename;
 
-  $("status").textContent =
-   "Hata: " + error.message;
+                link.textContent = "🎮 Oyunu aç";
+                link.target = "_blank";
+                link.rel = "noopener";
 
- }finally{
+                $("game").replaceChildren(link);
 
-  $("start").disabled = false;
- }
-};
+            } else {
+                showText(
+                    "game",
+                    result.game.error || "Oyun üretilemedi."
+                );
+            }
+        }
+
+        for (const agent of result.agents || []) {
+            const card = document.createElement("div");
+
+            card.className = "agent";
+
+            const title = document.createElement("h3");
+            title.textContent = agent.name;
+
+            const paragraph = document.createElement("p");
+            paragraph.textContent = agent.answer;
+
+            card.append(title, paragraph);
+
+            $("agentResults").appendChild(card);
+        }
+
+    } catch (error) {
+        showText(
+            "answer",
+            "Hata: " + error.message
+        );
+
+    } finally {
+        $("send").disabled = false;
+    }
+}
+
+$("send").addEventListener(
+    "click",
+    sendTask
+);
+
+$("diagnostics").addEventListener(
+    "click",
+    runDiagnostics
+);
+
+checkConnection();
 </script>
 
 </body>
 </html>
-"""
-
-
-# ============================================================
-# SERVER
-# ============================================================
-
-class Handler(BaseHTTPRequestHandler):
-
-    def send_bytes(
-        self,
-        body,
-        content_type,
-        status=200
-    ):
-
-        self.send_response(status)
-
-        self.send_header("Content-Type", content_type)
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("X-Content-Type-Options", "nosniff")
-
-        self.end_headers()
-        self.wfile.write(body)
-
-    def send_json(self, data, status=200):
-
-        self.send_bytes(
-            json.dumps(
-                data,
-                ensure_ascii=False
-            ).encode("utf-8"),
-            "application/json; charset=utf-8",
-            status
-        )
-
-    def do_GET(self):
-
-        if self.path == "/":
-
-            self.send_bytes(
-                HTML_PAGE.encode("utf-8"),
-                "text/html; charset=utf-8"
-            )
-            return
-
-        if self.path.startswith("/games/"):
-
-            filename = self.path.split("/")[-1]
-
-            if not re.fullmatch(
-                r"game_[a-f0-9]{12}\.html",
-                filename
-            ):
-                self.send_error(404)
-                return
-
-            path = GAMES_DIR / filename
-
-            if not path.exists():
-                self.send_error(404)
-                return
-
-            # Üretilen kodu ana uygulama kökeninde
-            # doğrudan çalıştırmak yerine kısıtla.
-            body = path.read_bytes()
-
-            self.send_response(200)
-
-            self.send_header(
-                "Content-Type",
-                "text/html; charset=utf-8"
-            )
-
-            self.send_header(
-                "Content-Security-Policy",
-                "sandbox allow-scripts"
-            )
-
-            self.send_header(
-                "Cache-Control",
-                "no-store"
-            )
-
-            self.send_header(
-                "X-Content-Type-Options",
-                "nosniff"
-            )
-
-            self.send_header(
-                "Content-Length",
-                str(len(body))
-            )
-
-            self.end_headers()
-            self.wfile.write(body)
-
-            return
-
-        self.send_error(404)
-
-    def do_POST(self):
-
-        if self.path != "/api/run":
-            self.send_error(404)
-            return
-
-        origin = self.headers.get("Origin")
-
-        if origin and origin not in {
-            f"http://127.0.0.1:{PORT}",
-            f"http://localhost:{PORT}"
-        }:
-            self.send_json(
-                {"error": "İzin verilmeyen kaynak."},
-                403
-            )
-            return
-
-        try:
-
-            length = int(
-                self.headers.get("Content-Length", "0")
-            )
-
-            if length < 1 or length > 50000:
-                raise ValueError("Geçersiz istek boyutu.")
-
-            payload = json.loads(
-                self.rfile.read(length)
-            )
-
-            task = payload.get("task", "")
-
-            count = int(
-                payload.get("agent_count", 14)
-            )
-
-            language = payload.get("language", "tr")
-
-            if language not in SUPPORTED_LANGUAGES:
-                language = "tr"
-
-            if not RUN_LOCK.acquire(False):
-
-                self.send_json(
-                    {"error": "Başka bir proje çalışıyor."},
-                    429
-                )
-                return
-
-            try:
-
-                result = run_company(
-                    task,
-                    count,
-                    language
-                )
-
-            finally:
-
-                RUN_LOCK.release()
-
-            self.send_json(result)
-
-        except (ValueError, TypeError) as error:
-
-            self.send_json(
-                {"error": str(error)},
-                400
-            )
-
-        except Exception:
-
-            self.send_json(
-                {"error": "İşlem sırasında hata oluştu."},
-                500
-            )
-
-
-# ============================================================
-# SELF TEST
-# ============================================================
-
-def self_test():
-
-    assert len(ALL_AGENTS) == 14
-
-    assert len(select_agents(14)) == 14
-    assert len(select_agents(10)) == 10
-    assert len(select_agents(7)) == 7
-
-    assert detect_task("araba oyunu yap") == "game"
-    assert detect_task("dağ oyunu yap") == "game"
-    assert detect_task("Python kodu yaz") == "code"
-
-    assert game_type("araba oyunu") == "car"
-    assert game_type("dağ oyunu") == "mountain"
-
-    assert SUPPORTED_LANGUAGES["tr"] == "Türkçe"
-
-    print("Temel kontroller başarılı.")
-    print("Gerçek AI ve oyun testleri ayrıca gereklidir.")
-
-
-# ============================================================
-# MAIN
-# ============================================================
-
-def main():
-
-    if "--self-test" in sys.argv:
-        self_test()
-        return
-
-    server = ThreadingHTTPServer(
-        (HOST, PORT),
-        Handler
-    )
-
-    print(APP_NAME)
-    print(f"Adres: http://{HOST}:{PORT}")
-    print(f"Model: {DEFAULT_MODEL}")
-
-    try:
-        server.serve_forever()
-
-    except KeyboardInterrupt:
-        pass
-
-    finally:
-        server.server_close()
-
-
-if __name__ == "__main__":
-    main()
