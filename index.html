@@ -8,187 +8,434 @@
 <title>Turkish AI Name by Burak</title>
 
 <style>
+:root {
+    --blue: #2355c5;
+    --background: #f4f6fb;
+    --text: #202536;
+}
+
 * {
     box-sizing: border-box;
 }
 
 body {
     margin: 0;
-    background: #f5f6fa;
-    color: #202124;
-    font-family: Arial, sans-serif;
+    background: var(--background);
+    color: var(--text);
+    font: 16px/1.55 system-ui, Arial;
 }
 
 header {
     background: white;
-    padding: 25px;
+    border-bottom: 1px solid #dde2ec;
+    padding: 22px;
     text-align: center;
-    border-bottom: 1px solid #ddd;
 }
 
-.flag {
-    font-size: 65px;
+h1 {
+    margin: 0;
+    font-size: clamp(24px, 4vw, 38px);
 }
 
 main {
-    max-width: 1000px;
+    max-width: 1050px;
     margin: auto;
-    padding: 20px;
+    padding: 16px;
 }
 
-.card {
+.panel {
     background: white;
-    border: 1px solid #ddd;
+    border: 1px solid #e0e4ee;
     border-radius: 16px;
-    padding: 22px;
-    margin-bottom: 20px;
+    padding: 20px;
+    margin: 16px 0;
+    box-shadow: 0 3px 12px #00000008;
 }
 
+nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+button,
+select,
+input,
 textarea {
-    width: 100%;
-    min-height: 150px;
-    padding: 15px;
-    border: 1px solid #ccc;
-    border-radius: 12px;
-    font-size: 16px;
-    resize: vertical;
-}
-
-select, input {
-    padding: 12px;
-    border: 1px solid #ccc;
+    font: inherit;
     border-radius: 10px;
+    padding: 10px;
 }
 
 button {
-    padding: 13px 20px;
-    background: #202124;
+    border: 0;
+    background: var(--blue);
     color: white;
-    border: none;
-    border-radius: 10px;
     cursor: pointer;
-}
-
-button:hover {
-    background: #444;
 }
 
 button:disabled {
     opacity: .5;
+    cursor: default;
+}
+
+button.secondary {
+    background: #e8eefc;
+    color: #123f9e;
+}
+
+button.active {
+    background: #102c70;
+}
+
+input,
+select,
+textarea {
+    border: 1px solid #bfc8d8;
+    max-width: 100%;
+}
+
+textarea {
+    width: 100%;
+    min-height: 130px;
+    resize: vertical;
 }
 
 .row {
     display: flex;
     flex-wrap: wrap;
-    gap: 12px;
     align-items: center;
-    margin-top: 15px;
+    gap: 10px;
+    margin: 10px 0;
 }
 
-#answer {
+.row label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+section[hidden] {
+    display: none;
+}
+
+#answer,
+#status,
+#report {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
-    line-height: 1.7;
 }
 
-.agent {
-    border: 1px solid #ddd;
+canvas {
+    width: 100%;
+    max-width: 780px;
+    display: block;
+    background: #132441;
     border-radius: 12px;
-    padding: 15px;
-    margin: 12px 0;
+    touch-action: none;
 }
 
-.agent p {
-    white-space: pre-wrap;
+small {
+    color: #586175;
 }
 
-.status {
-    padding: 12px;
-    border-radius: 10px;
-    background: #eef2ff;
+#preview {
+    max-width: 100%;
+    border-radius: 12px;
 }
 
-a {
-    color: #1356c5;
+input[type=url] {
+    width: min(100%, 520px);
 }
 </style>
+
 </head>
 
 <body>
 
 <header>
-    <div class="flag">🇹🇷</div>
-
-    <h1>Turkish AI Name by Burak</h1>
-
-    <p>Çok dilli yapay zekâ ve oyun geliştirme merkezi</p>
+    <h1>🇹🇷 Turkish AI Name by Burak</h1>
+    <p>
+        Tek site • Oyun • Görsel • Video • Yapay zekâ
+    </p>
 </header>
 
 <main>
 
-<section class="card">
+<div class="panel">
+    <nav id="tabs">
 
-    <h2>🤖 Yapay zekâ</h2>
+        <button data-tab="chat" class="active">
+            💬 Sohbet
+        </button>
 
-    <p id="connection" class="status">
-        Sunucu kontrol edilmedi.
-    </p>
+        <button data-tab="game" class="secondary">
+            🎮 Oyun
+        </button>
+
+        <button data-tab="image" class="secondary">
+            🎨 Görsel
+        </button>
+
+        <button data-tab="video" class="secondary">
+            🎬 Video
+        </button>
+
+        <button data-tab="settings" class="secondary">
+            ⚙️ Bağlantı ve test
+        </button>
+
+    </nav>
+</div>
+
+<!-- SOHBET -->
+
+<section class="panel" id="chat">
+
+    <h2>🤖 Yapay zekâ sohbeti</h2>
 
     <div class="row">
-        <label for="language">🌍 Dil</label>
 
-        <select id="language">
-            <option value="auto">Otomatik algıla</option>
-            <option value="tr">Türkçe</option>
-            <option value="en">English</option>
-            <option value="de">Deutsch</option>
-            <option value="fr">Français</option>
-            <option value="es">Español</option>
-            <option value="it">Italiano</option>
-            <option value="pt">Português</option>
-            <option value="ru">Русский</option>
-            <option value="ar">العربية</option>
-            <option value="ja">日本語</option>
-            <option value="ko">한국어</option>
-            <option value="zh">中文</option>
-        </select>
+        <label>
+            Dil
 
-        <label for="agents">Uzman sayısı</label>
+            <select id="language">
+                <option value="auto">Otomatik</option>
+                <option value="tr">Türkçe</option>
+                <option value="en">English</option>
+                <option value="de">Deutsch</option>
+                <option value="es">Español</option>
+                <option value="fr">Français</option>
+                <option value="ar">العربية</option>
+                <option value="ru">Русский</option>
+                <option value="ja">日本語</option>
+            </select>
+        </label>
 
-        <select id="agents">
-            <option value="7">7 uzman</option>
-            <option value="10">10 uzman</option>
-            <option value="14">14 uzman</option>
-        </select>
+        <label>
+            Uzman
+
+            <select id="agents">
+                <option value="7">7</option>
+                <option value="10">10</option>
+                <option value="14">14</option>
+            </select>
+        </label>
+
     </div>
 
-    <p>Ne yapmak istiyorsun?</p>
-
     <textarea
-        id="task"
-        placeholder="Örneğin: Bana kaliteli bir platform oyunu yap."
+        id="prompt"
+        placeholder="Bana bir oyun yap, kod yaz veya soru sor..."
     ></textarea>
 
     <div class="row">
-        <button id="send">🚀 Gönder</button>
-        <button id="diagnostics">🔍 Bağlantıları test et</button>
+
+        <button id="ask">
+            🚀 Gönder
+        </button>
+
+        <button id="clear" class="secondary">
+            Temizle
+        </button>
+
+    </div>
+
+    <h3>Yanıt</h3>
+
+    <div id="answer">
+        Yapay zekâ sunucusu bağlanınca yanıtlar burada görünecek.
     </div>
 
 </section>
 
-<section class="card">
-    <h2>💬 Sonuç</h2>
-    <div id="answer">Henüz bir görev gönderilmedi.</div>
+<!-- OYUN -->
+
+<section class="panel" id="game" hidden>
+
+    <h2>🎮 Oyun merkezi</h2>
+
+    <p>
+        Tarayıcıda çalışan arcade oyun motoru.
+        Farklı temalar seçebilirsin.
+    </p>
+
+    <div class="row">
+
+        <label>
+            Oyun türü
+
+            <select id="genre">
+                <option value="race">🏎️ Yarış</option>
+                <option value="flight">✈️ Uçuş</option>
+                <option value="space">🚀 Uzay</option>
+                <option value="mountain">🏔️ Dağ</option>
+                <option value="arcade">🎮 Arcade</option>
+            </select>
+        </label>
+
+        <label>
+            Grafik kalitesi
+
+            <select id="quality">
+                <option value="auto">Otomatik</option>
+                <option value="low">Düşük</option>
+                <option value="high">Yüksek</option>
+            </select>
+        </label>
+
+        <button id="start">
+            ▶️ Başlat / Yeniden başlat
+        </button>
+
+    </div>
+
+    <p id="score">
+        Yön tuşları veya A/D ile hareket et.
+    </p>
+
+    <canvas
+        id="scene"
+        width="780"
+        height="440"
+    ></canvas>
+
+    <p>
+        <small>
+            Engellerden kaç. 30 puana ulaşınca kazanırsın.
+            Çarpışınca kaybedersin.
+        </small>
+    </p>
+
 </section>
 
-<section class="card">
-    <h2>🎮 Üretilen oyun</h2>
-    <div id="game">Henüz oyun üretilmedi.</div>
+<!-- GORSEL -->
+
+<section class="panel" id="image" hidden>
+
+    <h2>🎨 Görsel oluşturma</h2>
+
+    <p>
+        SVG biçiminde poster oluştur.
+    </p>
+
+    <input
+        id="imageTitle"
+        maxlength="65"
+        placeholder="Görsel başlığı"
+        value="Burak AI"
+    >
+
+    <div class="row">
+
+        <label>
+            Renk
+
+            <input
+                type="color"
+                id="color"
+                value="#2355c5"
+            >
+        </label>
+
+        <button id="makeImage">
+            Görsel oluştur
+        </button>
+
+        <button id="saveImage" class="secondary">
+            SVG indir
+        </button>
+
+    </div>
+
+    <img
+        id="preview"
+        alt="Oluşturulan görsel"
+    >
+
 </section>
 
-<section class="card">
-    <h2>🏢 Uzmanlar</h2>
-    <div id="agentResults"></div>
+<!-- VIDEO -->
+
+<section class="panel" id="video" hidden>
+
+    <h2>🎬 Video oluşturma</h2>
+
+    <p>
+        Yazdığın başlıkla kısa animasyon videosu oluştur.
+    </p>
+
+    <input
+        id="videoTitle"
+        maxlength="60"
+        value="Turkish AI Name by Burak"
+    >
+
+    <div class="row">
+
+        <button id="record">
+            🎬 5 saniyelik video kaydet
+        </button>
+
+    </div>
+
+    <p id="videoStatus">
+        Video kaydı için tarayıcı desteği gerekiyor.
+    </p>
+
+</section>
+
+<!-- AYARLAR -->
+
+<section class="panel" id="settings" hidden>
+
+    <h2>⚙️ AI bağlantısı ve testler</h2>
+
+    <p>
+        Güvenli HTTPS AI sunucusunu buraya bağlayabilirsin.
+    </p>
+
+    <label>
+        HTTPS AI adresi
+
+        <input
+            id="api"
+            type="url"
+            placeholder="https://ai.ornekalanadiniz.com"
+        >
+    </label>
+
+    <p>
+        <label>
+            Özel erişim anahtarı
+
+            <input
+                id="token"
+                type="password"
+                autocomplete="off"
+                placeholder="Sunucunun verdiği anahtar"
+            >
+        </label>
+    </p>
+
+    <div class="row">
+
+        <button id="connect">
+            🔍 Bağlantıyı test et
+        </button>
+
+        <button id="selfTest" class="secondary">
+            🧪 Sayfayı test et
+        </button>
+
+    </div>
+
+    <p id="status">
+        Bağlantı kurulmadı.
+    </p>
+
+    <pre id="report"></pre>
+
 </section>
 
 </main>
@@ -196,212 +443,864 @@ a {
 <script>
 "use strict";
 
+// ======================================
+// GENEL SISTEM
+// ======================================
+
 const $ = id => document.getElementById(id);
 
-const API = location.hostname === "127.0.0.1"
-    || location.hostname === "localhost"
-    ? "http://127.0.0.1:8766"
-    : "";
+const tabs = [
+    ...document.querySelectorAll("[data-tab]")
+];
 
-function getHeaders() {
-    return {
-        "Content-Type": "application/json"
+let running = false;
+
+function show(tab) {
+
+    for (const button of tabs) {
+
+        button.className =
+            button.dataset.tab === tab
+                ? "active"
+                : "secondary";
+    }
+
+    for (
+        const section of
+        document.querySelectorAll("main section")
+    ) {
+        section.hidden = section.id !== tab;
+    }
+
+    if (tab !== "game") {
+        running = false;
+    }
+}
+
+for (const button of tabs) {
+
+    button.onclick = () => {
+        show(button.dataset.tab);
     };
 }
 
-function showText(id, text) {
-    $(id).textContent = text;
-}
 
-async function checkConnection() {
-    if (!API) {
-        showText(
-            "connection",
-            "Çevrimiçi AI sunucusu yapılandırılmadı."
-        );
-        return;
+// ======================================
+// DIL ALGILAMA
+// ======================================
+
+function detect(text) {
+
+    if (/[\u3040-\u30ff]/.test(text)) {
+        return "ja";
     }
 
-    try {
-        const response = await fetch(
-            API + "/api/health"
-        );
+    if (/[\u0600-\u06ff]/.test(text)) {
+        return "ar";
+    }
 
-        if (!response.ok) {
-            throw new Error("Sunucu yanıt vermedi.");
+    if (/[\u0400-\u04ff]/.test(text)) {
+        return "ru";
+    }
+
+    if (
+        /[ğışöüç]/i.test(text) ||
+        /\b(bana|oyun|yap|istiyorum)\b/i.test(text)
+    ) {
+        return "tr";
+    }
+
+    if (
+        /\b(hola|quiero|juego)\b/i.test(text)
+    ) {
+        return "es";
+    }
+
+    if (
+        /\b(bonjour|merci|avec)\b/i.test(text)
+    ) {
+        return "fr";
+    }
+
+    return (
+        navigator.language || "tr"
+    ).split("-")[0];
+}
+
+
+// ======================================
+// GUVENLI AI BAGLANTISI
+// ======================================
+
+function endpoint() {
+
+    const raw = $("api").value.trim();
+
+    const url = new URL(raw);
+
+    if (
+        url.protocol !== "https:" ||
+        url.username ||
+        url.password ||
+        url.search ||
+        url.hash ||
+        url.pathname !== "/"
+    ) {
+        throw Error(
+            "Geçerli bir HTTPS AI adresi gir."
+        );
+    }
+
+    return url.origin;
+}
+
+async function api(path, body) {
+
+    const headers = {
+        "Authorization":
+            "Bearer " + $("token").value,
+
+        "Content-Type":
+            "application/json"
+    };
+
+    const response = await fetch(
+        endpoint() + path,
+        {
+            method: body ? "POST" : "GET",
+            headers: headers,
+            body: body
+                ? JSON.stringify(body)
+                : undefined,
+            cache: "no-store"
         }
-
-        const result = await response.json();
-
-        showText(
-            "connection",
-            result.ok
-                ? "✅ Yerel sunucu çalışıyor."
-                : "❌ Sunucu hatası."
-        );
-
-    } catch (error) {
-        showText(
-            "connection",
-            "❌ Sunucuya bağlanılamadı."
-        );
-    }
-}
-
-async function runDiagnostics() {
-    if (!API) {
-        showText(
-            "answer",
-            "Önce güvenli AI sunucusu bağlanmalı."
-        );
-        return;
-    }
-
-    showText(
-        "answer",
-        "Bağlantılar kontrol ediliyor..."
     );
 
+    let data;
+
     try {
-        const response = await fetch(
-            API + "/api/diagnostics"
-        );
-
-        const data = await response.json();
-
-        showText(
-            "answer",
-            JSON.stringify(data, null, 2)
-        );
-
-    } catch (error) {
-        showText(
-            "answer",
-            "Bağlantı testi başarısız: " + error.message
+        data = await response.json();
+    } catch {
+        throw Error(
+            "Sunucu yanıtı okunamadı."
         );
     }
+
+    if (!response.ok) {
+        throw Error(
+            data.error ||
+            "Sunucu hatası: " + response.status
+        );
+    }
+
+    return data;
 }
 
-async function sendTask() {
-    const task = $("task").value.trim();
+
+// ======================================
+// SOHBET
+// ======================================
+
+$("ask").onclick = async () => {
+
+    const task = $("prompt").value.trim();
 
     if (!task) {
-        showText(
-            "answer",
-            "Lütfen bir görev yaz."
-        );
         return;
     }
 
-    if (!API) {
-        showText(
-            "answer",
-            "AI sunucusu bağlı değil. Yerel uygulamayı aç."
-        );
-        return;
-    }
+    $("ask").disabled = true;
 
-    $("send").disabled = true;
-
-    showText(
-        "answer",
-        "Görev işleniyor..."
-    );
-
-    $("agentResults").replaceChildren();
+    $("answer").textContent =
+        "İstek gönderiliyor...";
 
     try {
-        const payload = {
-            task: task,
-            count: Number($("agents").value),
-            language: $("language").value,
-            browser_language: navigator.language || "tr"
-        };
 
-        const response = await fetch(
-            API + "/api/run",
+        const language =
+            $("language").value === "auto"
+                ? detect(task)
+                : $("language").value;
+
+        const result = await api(
+            "/api/run",
             {
-                method: "POST",
-                headers: getHeaders(),
-                body: JSON.stringify(payload)
+                task: task,
+                language: language,
+                browser_language:
+                    navigator.language || "tr",
+                count: Number(
+                    $("agents").value
+                )
             }
         );
 
-        const result = await response.json();
-
-        if (!response.ok) {
-            throw new Error(
-                result.error || "Sunucu hatası."
-            );
-        }
-
-        $("task").value = "";
-
-        showText(
-            "answer",
+        $("answer").textContent =
             result.answer ||
-            "Görev değerlendirildi."
-        );
+            "Sunucu yanıt döndürmedi.";
 
-        if (result.game) {
-            if (result.game.created) {
-                const link = document.createElement("a");
-
-                link.href = API + "/games/" +
-                    result.game.filename;
-
-                link.textContent = "🎮 Oyunu aç";
-                link.target = "_blank";
-                link.rel = "noopener";
-
-                $("game").replaceChildren(link);
-
-            } else {
-                showText(
-                    "game",
-                    result.game.error || "Oyun üretilemedi."
-                );
-            }
-        }
-
-        for (const agent of result.agents || []) {
-            const card = document.createElement("div");
-
-            card.className = "agent";
-
-            const title = document.createElement("h3");
-            title.textContent = agent.name;
-
-            const paragraph = document.createElement("p");
-            paragraph.textContent = agent.answer;
-
-            card.append(title, paragraph);
-
-            $("agentResults").appendChild(card);
-        }
+        $("prompt").value = "";
 
     } catch (error) {
-        showText(
-            "answer",
-            "Hata: " + error.message
-        );
+
+        $("answer").textContent =
+            "AI yanıtı alınamadı: " +
+            error.message;
 
     } finally {
-        $("send").disabled = false;
+
+        $("ask").disabled = false;
     }
+};
+
+$("clear").onclick = () => {
+
+    $("prompt").value = "";
+
+    $("answer").textContent =
+        "Temizlendi.";
+};
+
+
+// ======================================
+// BAGLANTI TESTI
+// ======================================
+
+$("connect").onclick = async () => {
+
+    try {
+
+        const health = await api(
+            "/api/health"
+        );
+
+        const diagnostics = await api(
+            "/api/diagnostics"
+        );
+
+        $("status").textContent =
+            "Sunucu: " +
+            (health.ok ? "✅" : "❌") +
+            " | Ollama: " +
+            (diagnostics.ollama ? "✅" : "❌") +
+            " | Qwen: " +
+            (diagnostics.model_found ? "✅" : "❌");
+
+    } catch (error) {
+
+        $("status").textContent =
+            "❌ " + error.message;
+    }
+};
+
+
+// ======================================
+// OYUN MOTORU
+// ======================================
+
+const canvas = $("scene");
+
+const ctx = canvas.getContext("2d");
+
+let animationId = 0;
+let player = 390;
+let obstacles = [];
+let points = 0;
+let last = 0;
+let spawn = 0;
+let ended = false;
+
+const keys = new Set();
+
+window.addEventListener(
+    "keydown",
+    event => {
+
+        if (
+            [
+                "ArrowLeft",
+                "ArrowRight",
+                "a",
+                "d",
+                "A",
+                "D"
+            ].includes(event.key)
+        ) {
+
+            keys.add(event.key);
+
+            if (!$("game").hidden) {
+                event.preventDefault();
+            }
+        }
+    }
+);
+
+window.addEventListener(
+    "keyup",
+    event => {
+        keys.delete(event.key);
+    }
+);
+
+canvas.addEventListener(
+    "pointermove",
+    event => {
+
+        if (!running) {
+            return;
+        }
+
+        const rect =
+            canvas.getBoundingClientRect();
+
+        player =
+            (event.clientX - rect.left) *
+            780 / rect.width;
+
+        player = Math.max(
+            24,
+            Math.min(756, player)
+        );
+    }
+);
+
+function draw(timestamp) {
+
+    if (!running) {
+        return;
+    }
+
+    const dt = Math.min(
+        (timestamp - last) / 1000 || 0,
+        0.05
+    );
+
+    last = timestamp;
+
+    const type = $("genre").value;
+
+    const high =
+        $("quality").value === "high" ||
+        (
+            $("quality").value === "auto" &&
+            devicePixelRatio < 2
+        );
+
+    // Arka plan
+
+    ctx.fillStyle =
+        type === "space"
+            ? "#080d25"
+            : type === "mountain"
+                ? "#577d8b"
+                : "#263650";
+
+    ctx.fillRect(
+        0, 0, 780, 440
+    );
+
+    // Grafik ayrıntıları
+
+    if (high) {
+
+        ctx.fillStyle = "#ffffff16";
+
+        for (let i = 0; i < 30; i++) {
+
+            ctx.fillRect(
+                (i * 197) % 780,
+                (i * 89 + timestamp * .015) % 440,
+                3,
+                3
+            );
+        }
+    }
+
+    // Yarış pisti
+
+    if (type === "race") {
+
+        ctx.fillStyle = "#555b67";
+
+        ctx.fillRect(
+            190, 0, 400, 440
+        );
+
+        ctx.strokeStyle = "#e9e4c8";
+
+        ctx.setLineDash([30, 22]);
+
+        ctx.lineWidth = 4;
+
+        for (
+            let x = 320;
+            x <= 460;
+            x += 140
+        ) {
+
+            ctx.beginPath();
+
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, 440);
+
+            ctx.stroke();
+        }
+
+        ctx.setLineDash([]);
+    }
+
+    // Oyuncu hareketi
+
+    if (
+        keys.has("ArrowLeft") ||
+        keys.has("a") ||
+        keys.has("A")
+    ) {
+        player -= dt * 330;
+    }
+
+    if (
+        keys.has("ArrowRight") ||
+        keys.has("d") ||
+        keys.has("D")
+    ) {
+        player += dt * 330;
+    }
+
+    player = Math.max(
+        type === "race" ? 220 : 22,
+        Math.min(
+            type === "race" ? 560 : 758,
+            player
+        )
+    );
+
+    // Engeller
+
+    spawn += dt;
+
+    if (spawn > .62) {
+
+        spawn = 0;
+
+        obstacles.push({
+            x: type === "race"
+                ? 220 + Math.random() * 340
+                : 25 + Math.random() * 730,
+            y: -30
+        });
+    }
+
+    for (const obstacle of obstacles) {
+
+        obstacle.y +=
+            dt * (180 + points * 3);
+
+        ctx.fillStyle = "#ffb52b";
+
+        ctx.fillRect(
+            obstacle.x - 18,
+            obstacle.y - 18,
+            36,
+            36
+        );
+
+        if (
+            Math.abs(obstacle.x - player) < 34 &&
+            Math.abs(obstacle.y - 390) < 34
+        ) {
+            ended = true;
+        }
+    }
+
+    obstacles = obstacles.filter(
+        obstacle => {
+
+            if (obstacle.y > 470) {
+
+                points++;
+
+                return false;
+            }
+
+            return true;
+        }
+    );
+
+    // Oyuncu
+
+    ctx.fillStyle =
+        type === "flight"
+            ? "#cde8ff"
+            : type === "space"
+                ? "#69e1ff"
+                : "#48df9e";
+
+    ctx.beginPath();
+
+    ctx.moveTo(player, 363);
+    ctx.lineTo(player - 22, 415);
+    ctx.lineTo(player + 22, 415);
+
+    ctx.closePath();
+    ctx.fill();
+
+    // Oyun durumu
+
+    $("score").textContent =
+        "Puan: " + points + "/30 | " +
+        (
+            ended
+                ? "Kaybettin! Yeniden başlat."
+                : points >= 30
+                    ? "Kazandın!"
+                    : "Engellerden kaç!"
+        );
+
+    if (
+        ended ||
+        points >= 30
+    ) {
+        running = false;
+        return;
+    }
+
+    animationId =
+        requestAnimationFrame(draw);
 }
 
-$("send").addEventListener(
-    "click",
-    sendTask
-);
+$("start").onclick = () => {
 
-$("diagnostics").addEventListener(
-    "click",
-    runDiagnostics
-);
+    cancelAnimationFrame(animationId);
 
-checkConnection();
+    running = true;
+    ended = false;
+
+    player = 390;
+    points = 0;
+    spawn = 0;
+
+    obstacles = [];
+
+    last = performance.now();
+
+    animationId =
+        requestAnimationFrame(draw);
+};
+
+
+// ======================================
+// GORSEL OLUSTURMA
+// ======================================
+
+let imageUrl = "";
+
+function poster() {
+
+    const title =
+        $("imageTitle").value ||
+        "Burak AI";
+
+    const color =
+        $("color").value;
+
+    const escapeXML = text =>
+        text.replace(
+            /[&<>"']/g,
+            character => ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&apos;"
+            })[character]
+        );
+
+    const svg = `
+    <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="1200"
+        height="675"
+    >
+
+        <defs>
+            <linearGradient id="g">
+                <stop stop-color="${color}"/>
+                <stop
+                    offset="1"
+                    stop-color="#07152f"
+                />
+            </linearGradient>
+        </defs>
+
+        <rect
+            width="1200"
+            height="675"
+            fill="url(#g)"
+        />
+
+        <circle
+            cx="940"
+            cy="170"
+            r="170"
+            fill="#ffffff18"
+        />
+
+        <text
+            x="80"
+            y="350"
+            fill="white"
+            font-size="72"
+            font-family="Arial"
+            font-weight="bold"
+        >${escapeXML(title)}</text>
+
+        <text
+            x="85"
+            y="420"
+            fill="#e5ecff"
+            font-size="30"
+            font-family="Arial"
+        >Turkish AI Name by Burak</text>
+
+    </svg>
+    `;
+
+    if (imageUrl) {
+        URL.revokeObjectURL(imageUrl);
+    }
+
+    imageUrl = URL.createObjectURL(
+        new Blob(
+            [svg],
+            {
+                type: "image/svg+xml"
+            }
+        )
+    );
+
+    $("preview").src = imageUrl;
+}
+
+$("makeImage").onclick = poster;
+
+$("saveImage").onclick = () => {
+
+    if (!imageUrl) {
+        poster();
+    }
+
+    const link =
+        document.createElement("a");
+
+    link.href = imageUrl;
+
+    link.download =
+        "burak_gorsel.svg";
+
+    link.click();
+};
+
+poster();
+
+
+// ======================================
+// VIDEO OLUSTURMA
+// ======================================
+
+$("record").onclick = async () => {
+
+    if (
+        !HTMLCanvasElement.prototype.captureStream ||
+        typeof MediaRecorder === "undefined"
+    ) {
+
+        $("videoStatus").textContent =
+            "Tarayıcı video kaydını desteklemiyor.";
+
+        return;
+    }
+
+    const videoCanvas =
+        document.createElement("canvas");
+
+    videoCanvas.width = 640;
+    videoCanvas.height = 360;
+
+    const videoContext =
+        videoCanvas.getContext("2d");
+
+    const stream =
+        videoCanvas.captureStream(24);
+
+    const mime = [
+        "video/webm;codecs=vp9",
+        "video/webm"
+    ].find(
+        type =>
+            MediaRecorder.isTypeSupported(type)
+    );
+
+    if (!mime) {
+
+        $("videoStatus").textContent =
+            "WebM kaydı desteklenmiyor.";
+
+        return;
+    }
+
+    const recorder =
+        new MediaRecorder(
+            stream,
+            {
+                mimeType: mime
+            }
+        );
+
+    const chunks = [];
+
+    recorder.ondataavailable = event => {
+
+        if (event.data.size) {
+            chunks.push(event.data);
+        }
+    };
+
+    recorder.onstop = () => {
+
+        const url =
+            URL.createObjectURL(
+                new Blob(
+                    chunks,
+                    {
+                        type: mime
+                    }
+                )
+            );
+
+        const link =
+            document.createElement("a");
+
+        link.href = url;
+
+        link.download =
+            "burak_video.webm";
+
+        link.click();
+
+        setTimeout(
+            () => URL.revokeObjectURL(url),
+            3000
+        );
+
+        stream.getTracks().forEach(
+            track => track.stop()
+        );
+
+        $("videoStatus").textContent =
+            "Video kaydedildi.";
+    };
+
+    const startTime =
+        performance.now();
+
+    recorder.start();
+
+    $("record").disabled = true;
+
+    function frame(timestamp) {
+
+        const progress = Math.min(
+            (timestamp - startTime) / 5000,
+            1
+        );
+
+        videoContext.fillStyle =
+            "#132b5d";
+
+        videoContext.fillRect(
+            0, 0, 640, 360
+        );
+
+        videoContext.fillStyle =
+            "#2355c5";
+
+        videoContext.beginPath();
+
+        videoContext.arc(
+            80 + progress * 500,
+            170,
+            85,
+            0,
+            Math.PI * 2
+        );
+
+        videoContext.fill();
+
+        videoContext.fillStyle =
+            "white";
+
+        videoContext.font =
+            "bold 35px Arial";
+
+        videoContext.fillText(
+            $("videoTitle").value.slice(0, 27),
+            32,
+            310
+        );
+
+        if (progress < 1) {
+
+            requestAnimationFrame(frame);
+
+        } else {
+
+            recorder.stop();
+
+            $("record").disabled = false;
+        }
+    }
+
+    requestAnimationFrame(frame);
+};
+
+
+// ======================================
+// SAYFA TESTLERI
+// ======================================
+
+$("selfTest").onclick = () => {
+
+    const checks = [
+        [
+            "Sekmeler",
+            tabs.length === 5
+        ],
+        [
+            "Oyun tuvali",
+            !!ctx
+        ],
+        [
+            "Türkçe algılama",
+            detect("Bana oyun yap") === "tr"
+        ],
+        [
+            "Görsel oluşturma",
+            !!imageUrl
+        ],
+        [
+            "Gizli anahtar kalıcı saklanmıyor",
+            !localStorage.getItem("burak_token")
+        ]
+    ];
+
+    $("report").textContent =
+        checks.map(
+            ([name, ok]) =>
+                (ok ? "✅ " : "❌ ") + name
+        ).join("\n");
+};
+
 </script>
 
 </body>
